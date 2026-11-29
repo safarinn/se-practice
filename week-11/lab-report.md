@@ -585,8 +585,8 @@ The feature can be shown: the checker decides, the mock explains, the fallback w
 Use the same IDs as `known_fails` in `submission.yml`. Write `none` if the run is clean.
 
 | Check | Why it stays |
- none | the last run of check_feature.py gave 27 PASS, 0 FAIL, 0 ERROR |
-
+| --- | --- |
+| none | the last run of check_feature.py gave 27 PASS, 0 FAIL, 0 ERROR |
 
 ---
 
