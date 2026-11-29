@@ -72,8 +72,8 @@ review_findings:
   - "V4: reversed times 12:30-12:00 show the error, Unavailable and an explanation together on the page (App.tsx, AC1) - confirmed, not fixed"
 
 honesty:
-  changes_reviewed_by_me:        # yes | no   every changed file in §4.2 decided by you
-  no_key_in_browser:             # yes | no   no key, token or provider call in app/src/
-  review_was_read_only:          # yes | no   the Task 6 review edited nothing
-  outputs_unedited:              # yes | no   every run in lab-report.md is pasted from a real terminal
-  ai_usage_disclosed:            # yes | no   AI_USAGE.md is complete
+  changes_reviewed_by_me: no       # yes | no   every changed file in §4.2 decided by you
+  no_key_in_browser:   yes          # yes | no   no key, token or provider call in app/src/
+  review_was_read_only:   yes       # yes | no   the Task 6 review edited nothing
+  outputs_unedited:    yes          # yes | no   every run in lab-report.md is pasted from a real terminal
+  ai_usage_disclosed:   yes         # yes | no   AI_USAGE.md is complete
