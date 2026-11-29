@@ -144,7 +144,8 @@ function withTimeout<T>(run: (signal: AbortSignal) => Promise<T>, timeoutMs: num
       reject(new Error('timeout'));
     }, timeoutMs);
   });
-  return Promise.race([run(controller.signal), timeout]).finally(() => clearTimeout(timer));
+  // Start the adapter inside a promise so that a synchronous throw is caught here and the timer is still cleared.
+  return Promise.race([Promise.resolve().then(() => run(controller.signal)), timeout]).finally(() => clearTimeout(timer));
 }
 
 /**

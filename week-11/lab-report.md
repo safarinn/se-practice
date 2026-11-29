@@ -367,19 +367,75 @@ Where it ran, how you made sure it could not edit, and what you gave it (the dif
 
 <!-- Write below this line -->
 
+The reviewer ran in Claude Code as a fresh **Plan** subagent on **Claude Sonnet 5.5**, a different model from the builder (Opus 5.5). A Plan subagent has no Edit or Write tool, and the prompt also said to run no command that changes files or git state. It was given: the diff `git diff 6778588 -- week-11/app` (448 lines, saved to a file it read), the whole `app/` folder to read in context, `week-11/README.md` (§3 is the contract), `app/AGENTS.md`, and AC1–AC6 plus F1–F5 written out. Afterwards `git status --short` printed nothing: it changed no file.
+
 ### 7.2 The review prompt and the answer
 
 What you sent, exactly (the deck's prompt):
 
 ```text
-(paste here)
+Act as a read-only agentic code reviewer. Inspect the proposed diff in context, repository instructions, and tests. Review correctness, security, maintainability, and performance. For each issue, provide severity, affected file, evidence, reproduction or verification method, and a minimal recommendation. Do not edit files. Clearly distinguish confirmed findings from hypotheses.
 ```
+
+(After the context list above, and followed by one line: "Your final message is the review itself, as plain text (under 900 words).")
 
 The reviewer's answer, pasted unedited:
 
 ```text
-(paste here)
+Code review of the week-11 diff (booking.ts, explain.ts, App.tsx, tests, CSS). Overall the change is sound. `npx vitest run` gives 31/31 passing (20 booking, 11 explain), and `tsc --noEmit` is clean. F1 (rules unchanged) holds: `canBook` now delegates to `availabilityReason`, with the same checks in the same order. No secrets, SDK imports or `VITE_` key reads were added (§3.5). I did not run the build, the checker script, or the UI in a browser. Findings are marked CONFIRMED (code read and logic traced) or HYPOTHESIS (plausible, not reproduced).
+
+**1. MEDIUM, CONFIRMED by reading: stale explanation after re-checking while a request is in flight (F2, F5)**
+- File: src/App.tsx, `check()` and `explain()`.
+- Evidence: `explain()` awaits `explainAvailability(explainInput, ...)` and then calls `setExplanation(...)` without checking that the input is still current. `check()` clears `explainInput` and `explanation`, but it does not cancel the pending call and nothing disables the form while `explaining` is true. The mock resolves in a microtask, so only a real or slow adapter, or the 3 s timeout, opens the window.
+- Sequence: click Explain on request A (overlap), re-submit as request B (available), and A's late result is written under B's status. The page then shows "Available" next to an explanation that says "unavailable", which breaks F2. `explaining` is also left true or reset by the wrong call, so the button can be disabled for the new request.
+- Verify: use a slow adapter (for example a 2 s delay), click Explain, change the times, and click Check.
+- Fix: keep a request counter in a `useRef` and apply the result only if it still matches, or store `explanation` together with the input it was produced for and render it only when they are equal. Also reset `explaining` in `check()`.
+
+**2. LOW to MEDIUM, CONFIRMED by reading: sync-throwing adapter leaks a timer and can cause an unhandled rejection (F4)**
+- File: src/explain.ts, `withTimeout`.
+- Evidence: the timeout promise and its `setTimeout` are created before `run(controller.signal)` is called. If an adapter's `explain` throws synchronously (a non-async function, or a real adapter failing on a missing key before its first await), the exception leaves `withTimeout` before `Promise.race(...).finally(clearTimeout)` is attached. The caller's `catch` still produces the fallback, so the user sees the right result. But the timer keeps running, then calls `reject` on a promise nobody handles. That is an unhandled rejection, which fails a vitest run and logs a console error in the browser.
+- The type says `Promise<unknown>`, so this is contract-violating but realistic for the "unavailable key" case F4 names. No test covers a sync throw (E9 uses an async function).
+- Verify: add `{ name: 'syncThrow', explain: () => { throw new Error('no key'); } }` with a small timeout and run it under vitest. Expect an unhandled-rejection report after the timeout.
+- Fix: call `run` inside `Promise.resolve().then(() => run(signal))`, or build the timeout promise after `run`. Alternatively use try/finally around creation so `clearTimeout` always runs.
+
+**3. LOW to MEDIUM, HYPOTHESIS: the F2 output check is a keyword heuristic and can be bypassed**
+- File: src/explain.ts, `validateOutput`, `NEGATIVE_RE` and `POSITIVE_RE`.
+- Cases I traced by reading the regexes but did not run:
+  - For an unavailable request, "The room is not unavailable, it is available." matches `unavailable` in `NEGATIVE_RE`, so it is accepted.
+  - "It is unavailable at 11:00, but available at 12:00" passes only if both times belong to the request, and it mixes both statuses.
+  - The reason is never checked. An overlap request explained as "the room is blocked" passes, because the only constraints are the status keyword and the time tokens. That is an invented detail by the F2 standard.
+  - Times are matched only as `\d{1,2}:\d{2}`. Invented times written as "3pm", "1500" or "noon", and invented durations or counts such as "two other bookings", are not caught.
+  - Synonyms such as "taken", "occupied", "booked" or "reserved" for an unavailable room fail the check and fall back. That is safe, but it makes real models fall back often.
+- Verify: unit tests with a fake adapter returning each string above, expecting `source: 'fallback'`. Today the first two would come back as `generated`.
+- Fix (minimal): reject outputs containing both a positive and a negative status word. Optionally require a per-reason keyword (blocked, overlap, past, 120 and so on) and reject other reason keywords. State in the docs that this is best-effort, with the fallback as the safety net.
+
+**4. LOW, CONFIRMED by reading: the labelled status pair is fine, but the live region is unreliable (AC6, F5)**
+- File: src/App.tsx.
+- Evidence: `<section aria-live="polite">` is mounted at the same moment its content appears, and screen readers often do not announce content inside a newly inserted live region. The Available/Unavailable `<p class="result">` has no live region at all. The F5 labels themselves are good: "Generated explanation (mock), not a booking decision" and the fallback wording, with a dashed box separate from the status line.
+- Fix: render the live region container permanently and fill it, and give the result line `role="status"`. This is cosmetic for the lab.
+
+**5. LOW, CONFIRMED by reading: the mock's explanation can be rejected by the validator**
+- File: src/explain.ts.
+- Evidence: the mock puts `roomLabel` straight into its output, and `validateOutput` then runs its keyword and time regexes over that text. A label like "Room 10:45 Lab" or "Free Study Room" (`free` matches `POSITIVE_RE`; "Cannot Hall" hits `NEGATIVE_RE`) trips them. The result is a safe fallback, but the "generated" path is silently lost.
+- The label is a user-controlled field, though the app only passes the fixed fictional room name today. Not exploitable. Mention it only if the label ever becomes free text.
+
+**6. INFO, CONFIRMED: dead or minor items**
+- `canBook` and `availabilityReason` are both called in `check()`. This is trivial duplicate work, but one `availabilityReason` call plus `=== 'available'` would be simpler and could not disagree.
+- `validateInput` enforces `isAvailable === (reasonCode === 'available')`, which is good.
+- `explain.test.ts` E6 and E7 build a spy through `mockAdapter.explain(i, new AbortController().signal)`, which is fine.
+- Test gaps beyond #2 and #3: no test for `too_long` or `end: '24:00'` through the explainer, none for a label with control characters, and none that `isAvailable` equals `canBook` for all six codes. There is also no UI-level test of the F5 label or the simulate-failure path, so AC6 and F5 rest on manual screenshots.
+- Pre-existing behaviour that is not a regression: when end <= start the page shows both the error text and "Unavailable", and then offers Explain.
+
+**Verdict:** safe to merge for the lab's purposes. Fix #1 first (a real, easily reproduced correctness bug against F2 and F5), then #2 (a one-line robustness fix for F4). Treat #3 as a documented limitation or add the two cheap checks. The remaining items are optional.
+
+Files reviewed:
+- .../se-practice-week11/week-11/app/src/explain.ts
+- .../se-practice-week11/week-11/app/src/App.tsx
+- .../se-practice-week11/week-11/app/src/booking.ts
+- .../se-practice-week11/week-11/app/src/explain.test.ts
 ```
+
+(Unedited except that the home-folder part of the four file paths is shortened to `...`.)
 
 ### 7.3 The findings, verified
 
@@ -389,9 +445,10 @@ At least **three**; at least **two** `confirmed`. **Category:** `correctness`, `
 
 | ID | Finding (short) | Category | Severity | File | How I verified it | Label | Found by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| V1 | | | | | | | |
-| V2 | | | | | | | |
-| V3 | | | | | | | |
+| V1 | An adapter that throws synchronously (e.g. a missing key before the first `await`) leaves the timeout timer running; it later rejects a promise nobody handles (reviewer #2) | correctness | medium | `app/src/explain.ts` (`withTimeout`) | I wrote the test `V1 F4: …` with an adapter whose `explain` throws without returning a promise: the result was the fallback, but Vitest then reported "Unhandled Rejection: Error: timeout" from explain.ts:144 and failed the run | confirmed | reviewer |
+| V2 | The F2 output check accepts an answer that contains both statuses: for an unavailable request "… is not unavailable, it is available." passes because only the negative word is looked for (reviewer #3, which it called a hypothesis) | correctness | medium | `app/src/explain.ts` (`validateOutput`) | I wrote the test `V2 F2: …` with a fake adapter returning that sentence for the overlap request: it failed, `source` was `generated` instead of `fallback` | confirmed | reviewer |
+| V3 | A late explanation can be written under a newer status: `explain()` sets the result after `await` without checking the request is still the current one (reviewer #1) | correctness | medium | `app/src/App.tsx` (`explain`, `check`) | I read the code: `setExplanation(await …)` has no guard. On the page I could not reproduce it: the mock and the failing adapter both answer at once, so there is no window to re-check in; it needs a slow adapter | plausible | reviewer |
+| V4 | Reversed times (12:30–12:00) show the error, then still "Unavailable" and an Explain button whose generated text repeats the times (Week 10 code, reviewer #6 "pre-existing") | correctness | low | `app/src/App.tsx` (`check`) | On the page: A-101, start 12:30, end 12:00, Check, Explain. The page showed "The end time must be after the start time.", "Unavailable" and "Room A-101 is unavailable from 12:30 to 12:00 because …" at once | confirmed | both |
 
 ### 7.4 My own inspection, and the linter
 
@@ -400,22 +457,55 @@ caught and which it could not:
 
 <!-- Write below this line -->
 
+What I checked by hand that the reviewer did not: I ran the page (the reviewer did not open it), and found V4 there. I compared the old and new `canBook` line by line and ran the 20 Week 10 tests before and after (F1). I checked that the explanation box is never the status: the status comes only from `setResult(canBook(…))`, and both screenshots keep "Available". I also checked the reviewer's claim that the label path is safe: `roomLabel` comes from the fixed `ROOMS` list in `App.tsx`, never from free text, so its #5 (a label like "Free Study Room") cannot happen on this page today.
+
+The linter: the project has no `npm run lint` (§2.1). ESLint with the usual React rules could catch none of V1–V4. It sees the floating `await` pattern and unused variables, not that a synchronous throw skips `.finally` (V1), that a regex accepts both statuses (V2), that a state update races a newer request (V3) or that an error path still calls `canBook` (V4). Those need the contract and the behaviour, which is why they took a test, a page step or reading the flow; rule-based review finds style and syntax, the contextual review found these.
+
 ---
 
 ## 8. Task 7 — repair and regression-test
 
 ### 8.1 The first fix
 
-**Finding:** V?
+**Finding:** V1
 
-**Why it is necessary:**
+**Why it is necessary:** F4 says a timeout, an error or an unavailable key must end in a safe fallback. A real adapter that fails on a missing key before its first `await` throws synchronously; the student still saw the fallback, but the timer kept running and rejected a promise nobody handled, which fails the test run and logs an error in the browser.
 
-**What I rejected from the assistant's proposal, and why:**
+**What I rejected from the assistant's proposal, and why:** the reviewer offered three fixes. I took the first, `Promise.resolve().then(() => run(signal))`, and rejected building the timer after `run` and a try/finally around it: with `then` a synchronous throw becomes an ordinary rejection that `explainAvailability` already handles in its one `catch`, the same way as E9, and the timer is always cleared by the existing `.finally`.
 
 The diff (`git diff`):
 
 ```text
-(paste here)
+diff --git a/week-11/app/src/explain.test.ts b/week-11/app/src/explain.test.ts
+index b73fadd..0a70261 100644
+--- a/week-11/app/src/explain.test.ts
++++ b/week-11/app/src/explain.test.ts
+@@ -122,3 +122,11 @@ test('F2: an answer that names a time the request does not contain is replaced b
+   const r = await explainAvailability(input('11:00', '12:00', req), inventor, 1000);
+   expect(r).toMatchObject({ ok: true, source: 'fallback', isAvailable: true });
+ });
++
++test('V1 F4: an adapter that throws before returning a promise gives the fallback and leaves no timer behind', async () => {
++  const req = { start: 660, end: 720, now, blocked: false, bookings: booking };
++  const syncThrow = { name: 'syncThrow', explain: () => { throw new Error('no key'); } } as unknown as ExplanationAdapter;
++  const r = await explainAvailability(input('11:00', '12:00', req), syncThrow, 20);
++  expect(r).toMatchObject({ ok: true, source: 'fallback', isAvailable: true });
++  await new Promise(resolve => setTimeout(resolve, 60)); // let a leaked timer fire, if there is one
++});
+diff --git a/week-11/app/src/explain.ts b/week-11/app/src/explain.ts
+index 1ea3336..daa5903 100644
+--- a/week-11/app/src/explain.ts
++++ b/week-11/app/src/explain.ts
+@@ -144,7 +144,8 @@ function withTimeout<T>(run: (signal: AbortSignal) => Promise<T>, timeoutMs: num
+       reject(new Error('timeout'));
+     }, timeoutMs);
+   });
+-  return Promise.race([run(controller.signal), timeout]).finally(() => clearTimeout(timer));
++  // Start the adapter inside a promise so that a synchronous throw is caught here and the timer is still cleared.
++  return Promise.race([Promise.resolve().then(() => run(controller.signal)), timeout]).finally(() => clearTimeout(timer));
+ }
+ 
+ /**
 ```
 
 ### 8.2 The second fix

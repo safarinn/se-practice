@@ -122,3 +122,11 @@ test('F2: an answer that names a time the request does not contain is replaced b
   const r = await explainAvailability(input('11:00', '12:00', req), inventor, 1000);
   expect(r).toMatchObject({ ok: true, source: 'fallback', isAvailable: true });
 });
+
+test('V1 F4: an adapter that throws before returning a promise gives the fallback and leaves no timer behind', async () => {
+  const req = { start: 660, end: 720, now, blocked: false, bookings: booking };
+  const syncThrow = { name: 'syncThrow', explain: () => { throw new Error('no key'); } } as unknown as ExplanationAdapter;
+  const r = await explainAvailability(input('11:00', '12:00', req), syncThrow, 20);
+  expect(r).toMatchObject({ ok: true, source: 'fallback', isAvailable: true });
+  await new Promise(resolve => setTimeout(resolve, 60)); // let a leaked timer fire, if there is one
+});
