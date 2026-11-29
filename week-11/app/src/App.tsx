@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 
-import { canBook, toRequest } from './booking';
+import { availabilityReason, canBook, toRequest } from './booking';
+import { explainAvailability, failingAdapter, mockAdapter, type ExplainResult, type ExplanationInput } from './explain';
 
 type Interval = { start: number; end: number };
 type Room = { id: string; name: string; blocked: boolean; bookings: Interval[] };
@@ -21,6 +22,10 @@ export default function App() {
   const [endOfDay, setEndOfDay] = useState(false);
   const [result, setResult] = useState<boolean | null>(null);
   const [error, setError] = useState('');
+  const [explainInput, setExplainInput] = useState<ExplanationInput | null>(null);
+  const [simulateFailure, setSimulateFailure] = useState(false);
+  const [explaining, setExplaining] = useState(false);
+  const [explanation, setExplanation] = useState<ExplainResult | null>(null);
 
   const room = ROOMS.find(r => r.id === roomId)!;
 
@@ -31,6 +36,8 @@ export default function App() {
     const end = String(fields.get('end') ?? '');
     const now = String(fields.get('now') ?? '');
     setResult(null);
+    setExplainInput(null);
+    setExplanation(null);
     if (!start || !now || (!end && !endOfDay)) {
       setError('Fill in the current time, the start and the end.');
       return;
@@ -42,7 +49,17 @@ export default function App() {
       setError('');
     }
 
-    setResult(canBook({ start: s, end: e, now: n, blocked, bookings: room.bookings }));
+    const request = { start: s, end: e, now: n, blocked, bookings: room.bookings };
+    const isAvailable = canBook(request);
+    setResult(isAvailable);
+    setExplainInput({ roomLabel: room.name, start, end: endOfDay ? '24:00' : end, isAvailable, reasonCode: availabilityReason(request) });
+  }
+
+  async function explain() {
+    if (!explainInput) return;
+    setExplaining(true);
+    setExplanation(await explainAvailability(explainInput, simulateFailure ? failingAdapter : mockAdapter, 3000));
+    setExplaining(false);
   }
 
   return (
@@ -64,6 +81,24 @@ export default function App() {
       {error && <p className="error">{error}</p>}
       {result !== null && (
         <p className={`result ${result ? 'available' : 'unavailable'}`}>{result ? 'Available' : 'Unavailable'}</p>
+      )}
+      {explainInput && (
+        <section className="explain" aria-live="polite">
+          <label className="inline"><input type="checkbox" checked={simulateFailure} onChange={e => setSimulateFailure(e.target.checked)} /> Simulate API failure</label>
+          <button type="button" onClick={explain} disabled={explaining}>{explaining ? 'Explaining…' : 'Explain availability'}</button>
+          {explanation && (explanation.ok ? (
+            <div className="explanation">
+              <p className="explanation-label">
+                {explanation.source === 'generated'
+                  ? 'Generated explanation (mock), not a booking decision'
+                  : 'Fallback explanation (generated explanation unavailable), not a booking decision'}
+              </p>
+              <p>{explanation.explanation}</p>
+            </div>
+          ) : (
+            <p className="error">Could not explain this request: {explanation.error}</p>
+          ))}
+        </section>
       )}
       <h2>Existing bookings</h2>
       <ul>{room.bookings.length ? room.bookings.map((b, i) => <li key={i}>{fmt(b.start)}–{fmt(b.end)}</li>) : <li>none</li>}</ul>
