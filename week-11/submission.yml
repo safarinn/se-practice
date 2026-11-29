@@ -13,41 +13,41 @@ schema: 1
 week: "11"
 
 student:
-  name:
-  student_id:          # as in KBTU records, e.g. 00X000000
-  github:              # your GitHub username, the one that owns the repo
+  name: Muratov Nurali
+  student_id: "24B031887" # as in KBTU records, e.g. 00X000000
+  github: safarinn      # your GitHub username, the one that owns the repo
 
 assistant:
-  tool:                # the assistant that built the feature: Bolt.new, Claude Code, Cursor, ...
-  model:               # its exact model with its version, or: not displayed
-  environment:         # bolt | claude-code | cursor | copilot | chat | other
+  tool: Claude Code     # the assistant that built the feature: Bolt.new, Claude Code, Cursor, ...
+  model: Claude Opus 5.5 # its exact model with its version, or: not displayed
+  environment: claude-code # bolt | claude-code | cursor | copilot | chat | other
 
 reviewer:
-  tool:                # the assistant that reviewed in Task 6
-  model:               # its exact model with its version, or: not displayed
-  same_model_as_builder: # yes | no
+  tool: Claude Code     # the assistant that reviewed in Task 6
+  model: Claude Sonnet 5.5 # its exact model with its version, or: not displayed
+  same_model_as_builder: no # yes | no
 
 project:
-  starting_point:      # week-10 | week-08
-  baseline_commit:     # the checkpoint of Part 0: git rev-parse --short HEAD after "baseline from week 10"
-  language:            # ts | js   the language of your booking and explain modules
-  vitest:              # the Vitest version from the "RUN  v..." line, e.g. 3.2.4
+  starting_point: week-10 # week-10 | week-08
+  baseline_commit: "6778588" # the checkpoint of Part 0: git rev-parse --short HEAD after "baseline from week 10"
+  language: ts          # ts | js   the language of your booking and explain modules
+  vitest: "3.2.4"       # the Vitest version from the "RUN  v..." line, e.g. 3.2.4
 
 feature:
-  adapter:             # mock | mock-and-server   (server = a real model behind your own server, optional)
-  timeout_ms:          # the timeout explainAvailability uses
-  prompt_chosen:       # A | B | C   from lab-report.md §5.4
+  adapter: mock         # mock | mock-and-server   (server = a real model behind your own server, optional)
+  timeout_ms: 3000      # the timeout explainAvailability uses
+  prompt_chosen: B      # A | B | C   from lab-report.md §5.4
 
 counts:
-  tests_baseline:      # the total of the §2.2 run
-  tests_final:         # the total of the §8.3 run
-  cases_run:           # rows E1-E9 in §6.1 with verdict pass or fail
-  findings_verified:   # rows in §7.3
-  findings_confirmed:  # of those, how many are confirmed
+  tests_baseline: 20    # the total of the §2.2 run
+  tests_final: 33       # the total of the §8.3 run
+  cases_run: 9          # rows E1-E9 in §6.1 with verdict pass or fail
+  findings_verified: 4  # rows in §7.3
+  findings_confirmed: 3 # of those, how many are confirmed
 
 decision:
-  fixed: []            # the two finding IDs you fixed in §8, e.g. [V1, V2]
-  demo_ready:          # yes | no   from §8.4
+  fixed: [V1, V2]      # the two finding IDs you fixed in §8, e.g. [V1, V2]
+  demo_ready: yes       # yes | no   from §8.4
 
 checker:
   # Numbers from YOUR last run of: python tests/check_feature.py
@@ -66,9 +66,10 @@ review_findings:
   # a test case (E1-E9), a criterion (F1-F5, AC1-AC6), a reason code, or a file.
   # Worthless:        "The reviewer found some issues that were not real"
   # Worth everything: "V3: the reviewer said roomLabel allows prompt injection; App.tsx takes it from a fixed list - unsupported"
-  -
-  -
-  -
+  - "V1: an adapter that throws synchronously left the timeout timer running in explain.ts; a test failed with an unhandled rejection - confirmed, fixed"
+  - "V2: validateOutput accepted 'not unavailable, it is available' for an overlap request (F2); the test returned generated - confirmed, fixed"
+  - "V3: a late explanation could land under a newer status in App.tsx; not reproducible with the instant mock - plausible"
+  - "V4: reversed times 12:30-12:00 show the error, Unavailable and an explanation together on the page (App.tsx, AC1) - confirmed, not fixed"
 
 honesty:
   changes_reviewed_by_me:        # yes | no   every changed file in §4.2 decided by you

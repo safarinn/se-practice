@@ -510,16 +510,45 @@ index 1ea3336..daa5903 100644
 
 ### 8.2 The second fix
 
-**Finding:** V?
+**Finding:** V2
 
-**Why it is necessary:**
+**Why it is necessary:** F2 says the explanation must agree with the deterministic result. For an unavailable room the check only asked for a negative word, so an answer that also says "it is available" reached the student under an "Unavailable" status, exactly the contradiction the output check exists to stop.
 
-**What I rejected from the assistant's proposal, and why:**
+**What I rejected from the assistant's proposal, and why:** I took its minimal fix (reject an answer that carries both statuses) and rejected its optional part, a required keyword per reason code. That is a larger change with its own false fallbacks (a model saying "already booked" instead of "overlap"), and the fallback already covers a missing reason; I list it under 8.4 instead.
 
 The diff (`git diff`):
 
 ```text
-(paste here)
+diff --git a/week-11/app/src/explain.test.ts b/week-11/app/src/explain.test.ts
+index 0a70261..5386402 100644
+--- a/week-11/app/src/explain.test.ts
++++ b/week-11/app/src/explain.test.ts
+@@ -130,3 +130,10 @@ test('V1 F4: an adapter that throws before returning a promise gives the fallbac
+   expect(r).toMatchObject({ ok: true, source: 'fallback', isAvailable: true });
+   await new Promise(resolve => setTimeout(resolve, 60)); // let a leaked timer fire, if there is one
+ });
++
++test('V2 F2: an answer that says both unavailable and available is replaced by the fallback', async () => {
++  const req = { start: 630, end: 690, now, blocked: false, bookings: booking };
++  const both: ExplanationAdapter = { name: 'both', explain: async () => ({ explanation: 'Room A-101 is not unavailable, it is available.' }) };
++  const r = await explainAvailability(input('10:30', '11:30', req), both, 1000);
++  expect(r).toMatchObject({ ok: true, source: 'fallback', isAvailable: false });
++});
+diff --git a/week-11/app/src/explain.ts b/week-11/app/src/explain.ts
+index daa5903..2807b5f 100644
+--- a/week-11/app/src/explain.ts
++++ b/week-11/app/src/explain.ts
+@@ -90,7 +90,9 @@ export function validateOutput(raw: unknown, input: ExplanationInput): string |
+   const negative = NEGATIVE_RE.test(explanation);
+   if (input.isAvailable && negative) return null;
+   if (!input.isAvailable && !negative) return null;
+-  if (input.isAvailable && !POSITIVE_RE.test(explanation)) return null;
++  // An available answer must say so; an unavailable one must not also call the room available
++  // ("not unavailable, it is available").
++  if (POSITIVE_RE.test(explanation) !== input.isAvailable) return null;
+   // Must not name a time the request does not contain.
+   const allowed = new Set([input.start, input.end]);
+   for (const t of explanation.match(/\b\d{1,2}:\d{2}\b/g) ?? []) {
 ```
 
 ### 8.3 The final run
@@ -528,16 +557,26 @@ The real output of the **full** suite after both fixes: the old booking tests an
 together. Every test must pass.
 
 ```text
-(paste here)
+ RUN  v3.2.4 /Users/nuralimuratov/Desktop/SE/se-practice-week11/week-11/app
+
+ ✓ src/booking.test.ts (20 tests) 3ms
+ ✓ src/explain.test.ts (13 tests) 117ms
+
+ Test Files  2 passed (2)
+      Tests  33 passed (33)
+   Start at  14:55:15
+   Duration  483ms (transform 72ms, setup 0ms, collect 75ms, tests 120ms, environment 0ms, prepare 169ms)
 ```
 
 ### 8.4 Ready for demonstration?
 
-**Ready:** yes / no
+**Ready:** yes
 
 **What remains unresolved:**
 
 <!-- Write below this line -->
+
+The feature can be shown: the checker decides, the mock explains, the fallback works on the page and in E8, E9, V1. Unresolved: V3 (a late explanation could land under a newer status with a slow real adapter; harmless with the mock, which answers at once), V4 (the Week 10 page still calls `canBook` and offers Explain after the reversed-times error), and the limits of the keyword output check: it does not check that the reason matches `reasonCode`, and it only recognises times written as HH:MM. There is no real-model adapter and no UI test of the explanation box.
 
 ---
 

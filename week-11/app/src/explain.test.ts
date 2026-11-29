@@ -130,3 +130,10 @@ test('V1 F4: an adapter that throws before returning a promise gives the fallbac
   expect(r).toMatchObject({ ok: true, source: 'fallback', isAvailable: true });
   await new Promise(resolve => setTimeout(resolve, 60)); // let a leaked timer fire, if there is one
 });
+
+test('V2 F2: an answer that says both unavailable and available is replaced by the fallback', async () => {
+  const req = { start: 630, end: 690, now, blocked: false, bookings: booking };
+  const both: ExplanationAdapter = { name: 'both', explain: async () => ({ explanation: 'Room A-101 is not unavailable, it is available.' }) };
+  const r = await explainAvailability(input('10:30', '11:30', req), both, 1000);
+  expect(r).toMatchObject({ ok: true, source: 'fallback', isAvailable: false });
+});

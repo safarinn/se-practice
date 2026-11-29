@@ -6,10 +6,11 @@ including anything an AI tool produced.
 
 | Tool | Exact model / plan | Used for | Which files it touched |
 | --- | --- | --- | --- |
-| | | the feature: mock adapter, explain.ts, the button (Task 3) | |
-| | | the three prompts compared (Task 4) | none — a fresh chat per prompt |
-| | | read-only agentic review (Task 6) | none — "Do not edit files" |
-| | | the two fixes (Task 7) | |
+| Claude Code (desktop app), fresh subagent | Claude Opus 5.5 (claude-opus-5-5) | the feature: mock adapter, explain.ts, the button (Task 3), from the contract + the deck's prompt | `app/src/booking.ts`, `app/src/explain.ts`, `app/src/App.tsx`, `app/src/index.css` |
+| Claude Code, three fresh subagents, no tools | Claude Sonnet 5.5 (claude-sonnet-5-5) | the three prompts compared (Task 4) | none — a fresh chat per prompt |
+| Claude Code, Plan subagent (no edit/write tools) | Claude Sonnet 5.5 (claude-sonnet-5-5) | read-only agentic review (Task 6) | none — "Do not edit files"; `git status` clean afterwards |
+| Claude Code (main session) | Claude Opus 5.5 (claude-opus-5-5) | the two fixes (Task 7) and their tests V1, V2 | `app/src/explain.ts`, `app/src/explain.test.ts` |
+| Claude Code (main session) | Claude Opus 5.5 (claude-opus-5-5) | also: wrote prompts A–C, `explain.test.ts` (E1–E9, two F2 tests), took both screenshots, filled lab-report §1–§8 and these rows; ran every command; the student committed each step | `app/src/explain.test.ts`, `evidence/*.png`, `lab-report.md`, `AI_USAGE.md`, `submission.yml` |
 
 **Every file the assistant changed in Task 3 was reviewed by me before I accepted it (§4.2):** yes / no
 <!-- Name anything you accepted without reading. -->
@@ -22,7 +23,7 @@ change afterwards:** yes / no
 
 **I labelled every finding in §7.3 after verifying it myself:** yes / no
 
-**I used another assistant as well (to explain an error, to draft text in lab-report.md, …):** yes / no
+**I used another assistant as well (to explain an error, to draft text in lab-report.md, …):** yes — Claude Code (Claude Opus 5.5) drafted lab-report §1–§8 and wrote the tests (last row above). §9 and §10 are mine.
 <!-- If "yes": which one, the exact model, and for which section. -->
 
 **Every terminal output in lab-report.md was pasted from a real run, unedited:** yes / no
