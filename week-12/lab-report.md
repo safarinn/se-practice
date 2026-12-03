@@ -106,14 +106,19 @@ How each build will **show** the criterion: the field, the message, the rule.
 
 | Part | File in `app/` (and function) | What it does |
 | --- | --- | --- |
-| Validation | | |
-| Availability calculation | | |
-| UI display | | |
+| Validation | `app/src/validation.ts`: `validateInput()`, `parseTime()`, `parseDuration()` | Rule 1 (`invalid_time`): reads `start`, `now` as strict `HH:MM` and the duration as a whole number > 0; rejects an end after 24:00 |
+| Availability calculation | `app/src/availability.ts`: `checkAvailability()`, which calls `availabilityReason()` in `app/src/booking.ts` | Runs validation, then rules 2-6 in the order of §3.3; returns `{ isAvailable, reasonCode, message }`; reads `BOOKINGS` from `app/src/campusData.ts` and never changes them |
+| UI display | `app/src/App.tsx`: `App()` (styles in `app/src/index.css`) | The form (now, start, duration, room blocked) and the result panel: Available/Unavailable, the message, `isAvailable`, `reasonCode`, and the bookings list. No booking rule lives here |
 
 ### 4.2 How to run it
 
 ```text
-(paste here)
+cd week-12/app
+npm ci              # install the locked dependencies
+npx vite            # dev server, open http://localhost:5173
+npx vitest run      # the unit tests (59 after the change)
+npx tsc --noEmit    # type check
+npm run build       # production build (tsc && vite build)
 ```
 
 ### 4.3 The implementation prompt and the answer
@@ -122,15 +127,75 @@ What you sent, exactly (the deck's prompt with `[environment]` replaced, and the
 it):
 
 ```text
-(paste here)
+Act as a software engineering assistant. Implement the Smart Campus availability contract in my local React + TypeScript project (Vite 5, Vitest) in week-12/app. Keep all six acceptance criteria unchanged. Use fictional data only. Separate deterministic booking rules from presentation. Explain limitations and provide tests. Do not invent successful test results.
+
+The contract (README section 3):
+
+[here followed README section 3 word for word: from "## 3. The common contract" to the end of the
+T1-T8 table in 3.5, that is 3.1 the fixed data, 3.2 inputs and outputs, 3.3 the rules and six
+reason codes, 3.4 SC1-SC6, 3.5 the eight cases]
 ```
 
 The assistant's answer, pasted unedited (its description of each changed file is enough if the code
 is long):
 
 ```text
-(paste here)
+I implemented the Smart Campus availability contract in week-12/app. The page now takes a start time and a duration, holds B1 and B2, and shows `isAvailable`, `reasonCode` and a message. Both `npx vitest run` and `npx tsc --noEmit` pass. I did not start a dev server, so the page has not been checked in a browser, at desktop or at phone width. I did not run git.
+
+**Real output, `npx vitest run` in week-12/app:**
+ RUN  v3.2.4 /Users/nuralimuratov/Desktop/SE/se-practice/week-12/app
+
+ ✓ src/booking.test.ts (20 tests) 3ms
+ ✓ src/availability.test.ts (26 tests) 4ms
+ ✓ src/explain.test.ts (13 tests) 115ms
+
+ Test Files  3 passed (3)
+      Tests  59 passed (59)
+   Start at  18:20:48
+   Duration  579ms (transform 139ms, setup 0ms, collect 174ms, tests 122ms, environment 0ms, prepare 385ms)
+
+`npx tsc --noEmit` printed nothing and exited with code 0. Before any change, the suite was 33/33 passing (booking 20, explain 13).
+
+**What changed, file by file** (all under week-12/app/src/):
+- **`campusData.ts`** (new, fixed data): the fictional room label "Room A-101", `DEFAULT_NOW = '09:00'`, and `BOOKINGS` = B1 600–660 and B2 840–900 in minutes. The list and each booking are frozen with `Object.freeze`, so a check cannot change them.
+- **`validation.ts`** (new, part 1 of 3, validation): turns raw input into minutes and finds problems. It has `parseTime` (strict HH:MM), `formatTime` (1440 shows as "24:00"), `parseDuration`, and `validateInput`. `validateInput` covers rule 1: a duration that is not a whole number or is 0 or less, an end after 24:00, or an unreadable start or current time.
+- **`availability.ts`** (new, part 2 of 3, the calculation): `checkAvailability({ start, durationMinutes, roomBlocked, now, bookings? })` returns `{ isAvailable, reasonCode, message }`, with the field names exactly as in §3.2.
+  - It runs `validateInput` first, then calls the existing `availabilityReason` from `booking.ts` for rules 2–6. The rule order and the six codes are therefore unchanged.
+  - The overlap message names the booking that was hit, e.g. "10:30-11:30 overlaps the booking 10:00-11:00."
+  - It also has `requestEnd()`, which the optional Explain feature uses.
+- **`App.tsx`** (rewritten, part 3 of 3, display only): fields are now current time, start, duration in minutes, and room blocked yes/no.
+  - The result shows Available or Unavailable, the message, `isAvailable` and `reasonCode`.
+  - The bookings list reads from the frozen data.
+  - The Week 11 Explain feature still works. It is hidden when no valid end time can be worked out.
+  - Removed: the end-time field, the "Ends at 24:00" box, and the second room "Room B-204", because the contract has one room.
+- **`index.css`**: added styles for the result box, the field list and the inputs. The existing narrow-screen rule (480px) still applies.
+- **`availability.test.ts`** (new, 26 tests):
+  - T1–T8 exactly as in §3.5. T8 runs T1–T7 and then checks the bookings are still deep-equal to B1 and B2 and still frozen.
+  - Edge cases: start equal to now, exactly 120 minutes, a negative duration, 1.5 and NaN, ending exactly at 24:00 versus after it, touching B1, overlapping B2, an empty start.
+  - Rule-order cases for every adjacent pair of rules, plus an end after 24:00 with a duration over 120.
+  - The output field names, a caller's own bookings list staying unchanged, and the validation helpers.
+
+**Unchanged:** `booking.ts` (`canBook` and `availabilityReason`), `booking.test.ts`, `explain.ts`, `explain.test.ts`, `main.tsx` and `AGENTS.md`. The Week 10 AC1–AC6 rules and their tests were not touched.
+
+**Limitations:**
+- The page was not looked at in a browser. Screenshots for `evidence/code-desktop.png` and `evidence/code-narrow.png` still need to be taken.
+- The tests only cover the logic. There is no component or browser test of `App.tsx`. I did not run `npm run build`, which `AGENTS.md` asks for before acceptance. `tsc` passed, but the Vite build itself was not run.
+- These are my readings of the contract, not things it says:
+  - An unreadable start or current time gives `invalid_time`. §3.3 rule 1 only mentions the duration and the end.
+  - An end after 24:00 gives `invalid_time` even when the duration is over 120, because rule 1 comes before rule 3.
+- Requests are same-day only: nothing crosses midnight, and there are no dates or time zones. The current time is a form field, not the clock.
+- Bookings are fixed and kept in memory. Nothing is ever saved, by design. The browser's number input may hand over an empty value for text like "abc"; that is reported as `invalid_time`.
+- The Explain feature's wording for `invalid_time` still talks about "end after start", which is Week 11 wording. That feature is optional and was not changed.
+- I did not run `tests/check_comparison.py` or fill in any lab-report or submission files.
 ```
+
+The block above shows the README section 3 that I appended as a bracketed note instead of a copy:
+its own `##` headings and code fences would break this worksheet's sections. The text sent was the
+deck prompt, then that section unchanged. The assistant ran in a separate Claude Code agent. In the answer, two formatting edits only: the
+code fence around its test output was removed (it would close this block early), and one absolute
+path was shortened to `week-12/app/src/`. Besides the message above it got one technical
+note: the project's absolute path, the test commands, and "only edit week-12/app, never run git, do
+not start a dev server".
 
 ### 4.4 Every changed file, decided
 
@@ -138,13 +203,26 @@ is long):
 
 | File | What the assistant changed | Decision | Why |
 | --- | --- | --- | --- |
-| | | | |
-| | | | |
+| `app/src/campusData.ts` | new: Room A-101, `DEFAULT_NOW` 09:00, frozen `BOOKINGS` B1 600-660 and B2 840-900 | accept | exactly the fixed data of §3.1; `Object.freeze` backs SC5; fictional data only |
+| `app/src/validation.ts` | new: `parseTime`, `formatTime`, `parseDuration`, `validateInput` (rule 1) | accept | rule 1 as in §3.3 (not whole, <= 0, end after 24:00); an unreadable start or now also gives `invalid_time`, a reading the contract does not forbid and the assistant named as an assumption |
+| `app/src/availability.ts` | new: `checkAvailability()` returning `{ isAvailable, reasonCode, message }`, `requestEnd()` | accept | runs rule 1, then the unchanged `availabilityReason()` for rules 2-6, so the order and the six codes are §3.3's; field names spelled as in §3.2. No booking rule was changed |
+| `app/src/App.tsx` | rewritten: start + duration + room blocked yes/no + now; shows decision, message, `isAvailable`, `reasonCode`; removed end time, "Ends at 24:00" and Room B-204 | accept | display only, no rule in it; the message is rendered as React text (no `innerHTML`); one room as in the contract. Explain feature kept (optional) |
+| `app/src/index.css` | styles for the result box, the field list and inputs | accept | presentation only; checked at 375 px width in the browser, nothing overflows |
+| `app/src/availability.test.ts` | new: 26 tests, T1-T8, edge cases, rule order | accept | I ran them myself: 59/59 pass; T1-T8 expectations match README §3.5 |
+| `app/src/booking.ts`, `booking.test.ts`, `explain.ts`, `explain.test.ts` | not changed | accept | the Week 10-11 rules and their 33 tests are untouched and still pass |
 
 ### 4.5 Desktop and narrow screens
 
 <!-- What evidence/code-desktop.png and evidence/code-narrow.png show, and anything you changed so the
      page works at phone width. Write below this line -->
+
+`evidence/code-desktop.png` (browser pane, desktop width) shows T1: now 09:00, start 11:30,
+duration 60, room blocked no, the green box "Available - Room A-101 is available 11:30-12:30.",
+`isAvailable true`, `reasonCode available`, and the bookings B1 10:00-11:00 and B2 14:00-15:00.
+`evidence/code-narrow.png` is the same page at 375 x 812 (phone emulation) with T2: the fields stack
+in one column, the red box reads "Unavailable - 10:30-11:30 overlaps the booking 10:00-11:00.",
+`reasonCode overlap`. Nothing scrolls sideways. I changed nothing for phone width: the existing
+480 px rule in `index.css` already stacks the fields.
 
 ---
 
@@ -193,14 +271,14 @@ One row per requirement it could not meet, and what you did instead. If it met t
 
 | ID | Input | Expected | Code-based observed | Code verdict | Low-code observed | Low-code verdict |
 | --- | --- | --- | --- | --- | --- | --- |
-| T1 | 11:30, 60 min | Available · `available` | | | | |
-| T2 | 10:30, 60 min | Unavailable · `overlap` | | | | |
-| T3 | 11:30, 60 min, blocked = yes | Unavailable · `room_blocked` | | | | |
-| T4 | 11:30, 0 min | validation error · `invalid_time` | | | | |
-| T5 | 11:30, 121 min | validation error · `too_long` | | | | |
-| T6 | 08:00, 30 min | validation error · `past_time` | | | | |
-| T7 | 13:00, 60 min (ends when B2 starts) | Available · `available` | | | | |
-| T8 | run T1-T7, then look at the bookings | still exactly B1 and B2 · `unchanged` | | | | |
+| T1 | 11:30, 60 min | Available · `available` | Available · `available` · "Room A-101 is available 11:30-12:30." | PASS | | |
+| T2 | 10:30, 60 min | Unavailable · `overlap` | Unavailable · `overlap` · "10:30-11:30 overlaps the booking 10:00-11:00." | PASS | | |
+| T3 | 11:30, 60 min, blocked = yes | Unavailable · `room_blocked` | Unavailable · `room_blocked` · "Room A-101 is blocked." | PASS | | |
+| T4 | 11:30, 0 min | validation error · `invalid_time` | Unavailable · `invalid_time` · "Enter a duration from 1 to 120 minutes, in whole minutes." | PASS | | |
+| T5 | 11:30, 121 min | validation error · `too_long` | Unavailable · `too_long` · "A booking can last at most 120 minutes." | PASS | | |
+| T6 | 08:00, 30 min | validation error · `past_time` | Unavailable · `past_time` · "Choose a start time later than now (09:00)." | PASS | | |
+| T7 | 13:00, 60 min (ends when B2 starts) | Available · `available` | Available · `available` · "Room A-101 is available 13:00-14:00." | PASS | | |
+| T8 | run T1-T7, then look at the bookings | still exactly B1 and B2 · `unchanged` | after T1-T7 the page still lists exactly B1 10:00-11:00 and B2 14:00-15:00 · `unchanged` | PASS | | |
 
 ---
 
