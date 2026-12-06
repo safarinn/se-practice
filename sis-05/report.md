@@ -1,7 +1,7 @@
 # SIS #05 — Report
 
 **Name:** Muratov Nurali
-**Group:**
+**Group:** Monday 16-19:00
 **Date:** 06.12.2026
 
 Fill in every section. **Do not delete, rename or renumber the headings.** The checker and the
@@ -363,38 +363,203 @@ Level 1: 4 of 4 rows yes (100%), reached. Level 2: 3 of 3 yes (100%), reached. L
 
 ### 8.1 The first mitigation
 
-**Risk:** R?
+**Risk:** R4
 
 **What I changed, and what I rejected from the assistant's proposal:**
+
+Added the GitHub Actions workflow `.github/workflows/sis-05-project.yml` (commit `e0e50f4`). On every
+push or pull request that touches `sis-05/project/`, it runs `npm ci`, `npx tsc --noEmit`,
+`npm test` and `npm run build`, the same safe commands as `project/AGENTS.md`, with read-only
+permissions and a 10-minute limit. A second small commit adds a line to `project/AGENTS.md` that
+points agents to the CI and says a red run means the change is not done. It sits at the repository root because GitHub only runs
+workflows from there. Rejected: the assistant also offered an `npm audit --audit-level=high` step; I
+left it out, because R2's dev-only advisories would turn every run red although
+`npm audit --omit=dev` finds 0, so the CI would stop meaning anything.
 
 The test that fails before the fix (or why a test is not feasible):
 
 ```text
-(paste here)
+Not feasible as a unit test: R4 is the absence of an automatic run, not a behaviour of the code, so
+no Vitest test can fail before and pass after. The evidence before: `ls -a` in project/ shows no
+.github/ and no hook (§5.2 #6). The evidence after: the workflow file exists, its steps match
+AGENTS.md, and a push of the branch starts the run in the repository's Actions tab.
 ```
 
 The diff (`git diff`):
 
 ```text
-(paste here)
+diff --git a/.github/workflows/sis-05-project.yml b/.github/workflows/sis-05-project.yml
+new file mode 100644
+index 0000000..d74de69
+--- /dev/null
++++ b/.github/workflows/sis-05-project.yml
+@@ -0,0 +1,39 @@
++# CI for sis-05/project (risk R4): runs the safe commands from sis-05/project/AGENTS.md
++# on every push and pull request that touches the project.
++name: sis-05 project checks
++
++on:
++  push:
++    paths:
++      - "sis-05/project/**"
++      - ".github/workflows/sis-05-project.yml"
++  pull_request:
++    paths:
++      - "sis-05/project/**"
++      - ".github/workflows/sis-05-project.yml"
++
++permissions:
++  contents: read
++
++jobs:
++  checks:
++    runs-on: ubuntu-latest
++    timeout-minutes: 10
++    defaults:
++      run:
++        working-directory: sis-05/project
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-node@v4
++        with:
++          node-version: 22
++          cache: npm
++          cache-dependency-path: sis-05/project/package-lock.json
++      - name: Install (exact versions from the lockfile)
++        run: npm ci
++      - name: Type check
++        run: npx tsc --noEmit
++      - name: Tests
++        run: npm test
++      - name: Build
++        run: npm run build
+
+diff --git a/sis-05/project/AGENTS.md b/sis-05/project/AGENTS.md
+index 5aa3106..05275c7 100644
+--- a/sis-05/project/AGENTS.md
++++ b/sis-05/project/AGENTS.md
+@@ -59,7 +59,9 @@ There is no linter configured; do not claim a lint run.
+ 
+ ## Test expectations
+ 
+-- `npm test` and `npx tsc --noEmit` pass before a change is done, and `npm run build` succeeds.
++- `npm test` and `npx tsc --noEmit` pass before a change is done, and `npm run build` succeeds;
++  CI (`.github/workflows/sis-05-project.yml`) runs the same checks on every push, and a red run
++  means the change is not done.
+ - A bug fix comes with a test that fails before the fix; name it after the risk or bug ID
+   (for example `test('R1 ...')`).
+ - Never delete, skip (`.skip`, `.only`) or weaken an existing test to make a change pass.
 ```
 
 ### 8.2 The second mitigation
 
-**Risk:** R?
+**Risk:** R1
 
 **What I changed, and what I rejected from the assistant's proposal:**
+
+In `validateOutput` (`project/src/explain.ts`) the negated phrases that `NEGATIVE_RE` already knows
+("not available", "not free", "not bookable", ...) are removed before the positive-word check, so
+"not available" no longer counts as calling the room available. The "not unavailable, it is
+available" case from Week 11 is still rejected, and the test checks both. Added
+`test('R1 ...')` to `project/src/explain.test.ts`. Rejected: rewriting `POSITIVE_RE` with a
+look-behind for "not", because it would need its own list of negations next to `NEGATIVE_RE`, the
+same kind of duplicate the pattern decision removed.
 
 The test that fails before the fix (or why a test is not feasible):
 
 ```text
-(paste here)
+$ npx vitest run src/explain.test.ts      (test added, fix not yet applied)
+ RUN  v3.2.4 /Users/nuralimuratov/Desktop/SE/se-practice/sis-05/project
+
+ ❯ src/explain.test.ts (14 tests | 1 failed) 119ms
+   ✓ E1 F2: an available request is explained as available 1ms
+   ✓ E2 F2: an overlapping request is explained as unavailable and mentions the overlap 0ms
+   ✓ E3 AC3: a blocked room gives room_blocked 0ms
+   ✓ E4 AC1: 12:30-12:00 gives invalid_time 0ms
+   ✓ E5 AC1: 08:00-08:30 at 09:00 gives past_time 0ms
+   ✓ E6 F3: a blank room label is rejected before the adapter is called 0ms
+   ✓ E7 F3: a 500-character room label is rejected 0ms
+   ✓ E8 F4: an adapter that never answers times out into the fallback 51ms
+   ✓ E9 F4: an adapter that throws gives the fallback, the decision unchanged 0ms
+   ✓ F2: an answer that contradicts the decision is replaced by the fallback 0ms
+   ✓ F2: an answer that names a time the request does not contain is replaced by the fallback 0ms
+   ✓ V1 F4: an adapter that throws before returning a promise gives the fallback and leaves no timer behind 61ms
+   ✓ V2 F2: an answer that says both unavailable and available is replaced by the fallback 0ms
+   × R1 an unavailable explanation that says "not available" is accepted, not replaced by the fallback 4ms
+     → expected null to be 'Room A-101 is not available from 10:3…' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/explain.test.ts > R1 an unavailable explanation that says "not available" is accepted, not replaced by the fallback
+AssertionError: expected null to be 'Room A-101 is not available from 10:3…' // Object.is equality
+
+- Expected: 
+"Room A-101 is not available from 10:30 to 11:30 because it overlaps an existing booking."
+
++ Received: 
+null
+
+ ❯ src/explain.test.ts:146:56
+    144|   };
+    145|   const text = 'Room A-101 is not available from 10:30 to 11:30 becaus…
+    146|   expect(validateOutput({ explanation: text }, input)).toBe(text);
+       |                                                        ^
+    147|   // still rejected: an unavailable result described as available
+    148|   expect(validateOutput({ explanation: 'Room A-101 is not unavailable,…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 13 passed (14)
+   Start at  13:16:55
+   Duration  425ms (transform 38ms, setup 0ms, collect 35ms, tests 119ms, environment 0ms, prepare 51ms)
 ```
 
 The diff (`git diff`):
 
 ```text
-(paste here)
+diff --git a/sis-05/project/src/explain.test.ts b/sis-05/project/src/explain.test.ts
+index 5386402..1b0cdeb 100644
+--- a/sis-05/project/src/explain.test.ts
++++ b/sis-05/project/src/explain.test.ts
+@@ -1,7 +1,7 @@
+ import { expect, test } from 'vitest';
+ 
+ import { availabilityReason, canBook } from './booking';
+-import { explainAvailability, mockAdapter, type ExplanationAdapter, type ExplanationInput } from './explain';
++import { explainAvailability, mockAdapter, validateOutput, type ExplanationAdapter, type ExplanationInput } from './explain';
+ 
+ // Fixed example from README Part 5: room booked 10:00-11:00, now 09:00 (minutes after midnight).
+ const booking = [{ start: 600, end: 660 }];
+@@ -137,3 +137,13 @@ test('V2 F2: an answer that says both unavailable and available is replaced by t
+   const r = await explainAvailability(input('10:30', '11:30', req), both, 1000);
+   expect(r).toMatchObject({ ok: true, source: 'fallback', isAvailable: false });
+ });
++
++test('R1 an unavailable explanation that says "not available" is accepted, not replaced by the fallback', () => {
++  const input: ExplanationInput = {
++    roomLabel: 'Room A-101', start: '10:30', end: '11:30', isAvailable: false, reasonCode: 'overlap',
++  };
++  const text = 'Room A-101 is not available from 10:30 to 11:30 because it overlaps an existing booking.';
++  expect(validateOutput({ explanation: text }, input)).toBe(text);
++  // still rejected: an unavailable result described as available
++  expect(validateOutput({ explanation: 'Room A-101 is not unavailable, it is available.' }, input)).toBeNull();
++});
+diff --git a/sis-05/project/src/explain.ts b/sis-05/project/src/explain.ts
+index a7c86f9..046767e 100644
+--- a/sis-05/project/src/explain.ts
++++ b/sis-05/project/src/explain.ts
+@@ -93,7 +93,9 @@ export function validateOutput(raw: unknown, input: ExplanationInput): string |
+   if (!input.isAvailable && !negative) return null;
+   // An available answer must say so; an unavailable one must not also call the room available
+   // ("not unavailable, it is available").
+-  if (POSITIVE_RE.test(explanation) !== input.isAvailable) return null;
++  // Negated phrases ("not available") are removed first, so their positive word does not count (R1).
++  const withoutNegations = explanation.replace(new RegExp(NEGATIVE_RE.source, 'gi'), ' ');
++  if (POSITIVE_RE.test(withoutNegations) !== input.isAvailable) return null;
+   // Must not name a time the request does not contain.
+   const allowed = new Set([input.start, input.end]);
+   for (const t of explanation.match(/\b\d{1,2}:\d{2}\b/g) ?? []) {
 ```
 
 ### 8.3 The final checks
@@ -402,23 +567,60 @@ The diff (`git diff`):
 The real output of the final test run (and any other check you ran):
 
 ```text
-(paste here)
+$ npx tsc --noEmit
+(no output, exit code 0)
+$ npx vitest run
+
+ RUN  v3.2.4 /Users/nuralimuratov/Desktop/SE/se-practice/sis-05/project
+
+ ✓ src/booking.test.ts (20 tests) 3ms
+ ✓ src/availability.test.ts (26 tests) 3ms
+ ✓ src/explain.test.ts (14 tests) 116ms
+
+ Test Files  3 passed (3)
+      Tests  60 passed (60)
+   Start at  13:19:50
+   Duration  431ms (transform 103ms, setup 0ms, collect 148ms, tests 122ms, environment 0ms, prepare 204ms)
+$ npm run build
+dist/index.html                   0.42 kB │ gzip:  0.28 kB
+dist/assets/index-CfJteC3n.css    1.58 kB │ gzip:  0.66 kB
+dist/assets/index-BVr-vBLp.js   151.09 kB │ gzip: 48.92 kB
+✓ built in 313ms
+$ npm audit --omit=dev
+found 0 vulnerabilities
+$ npm audit
+5 vulnerabilities (2 moderate, 1 high, 2 critical)
 ```
 
 Tests and checks I did not run, and why:
 
 <!-- Write below this line. "None" only if it is true. -->
 
+- The CI workflow itself has not run yet: it runs on GitHub after the branch is pushed, so a green
+  run in the Actions tab is still to be shown.
+- No lint: no linter is configured (weakness 1).
+- No component or browser test of `App.tsx` (weakness 4, R5); the page was not re-checked by hand
+  in a browser after the two mitigations, only through the unit tests and the build.
+- No check with a real language model: the explanation feature only has the mock adapter, so R1 is
+  verified with fixed strings, not with model output.
+
 ### 8.4 Updated scores and what remains
 
 | ID | L before | I before | Score before | L after | I after | Score after | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | | |
-| | | | | | | | |
+| R4 | 3 | 3 | 9 | 2 | 3 | 6 | `.github/workflows/sis-05-project.yml` now runs tsc, the tests and the build on every push (§8.1), so an unchecked change is less likely; there is still no linter and no branch protection, so a red run does not block a merge, and the impact of a broken change is unchanged |
+| R1 | 3 | 2 | 6 | 1 | 2 | 2 | `test('R1 ...')` failed before the fix and passes after (§8.2, §8.3): "not available" is accepted; other wordings (for example "3pm" or "no longer free", S3 in §5.1) are not covered, so the impact stays moderate |
 
 **Remaining limitations and trade-offs:**
 
 <!-- Write below this line -->
+
+- R4 still scores 6: the workflow reports a failure but nothing blocks a merge until branch
+  protection requires the check, and there is still no linter. Trade-off: one more file at the
+  repository root, outside `sis-05/project/`, because GitHub only reads workflows there.
+- R1 only covers the negations `NEGATIVE_RE` knows; times like "3pm" (S3) and unusual negations still
+  fall back to the canned text. It fails safe: a rejected answer is replaced, never shown wrong.
+- R2 (dev-tool advisories), R3 (hard-coded 120 / 1440) and R5 (stale explanation) are not mitigated.
 
 ---
 
@@ -428,24 +630,26 @@ Tests and checks I did not run, and why:
 
 | Safeguard | For this project |
 | --- | --- |
-| The task | |
-| Isolation (branch or worktree) | |
-| Allowed files | |
-| Commands | |
-| Time limit | |
-| Prohibited operations | |
-| Required artifacts | |
-| Human approval, failure and rollback | |
+| The task | Mitigate R3: replace the literals `120` and `1440` in `project/src/booking.ts` with `MAX_DURATION_MINUTES` and `DAY_END` from `src/validation.ts`, and add `test('R3 ...')` |
+| Isolation (branch or worktree) | a new git worktree on branch `agent/r3-limits` cut from `sis-05`; the agent never works on `sis-05` or `main` directly |
+| Allowed files | `project/src/booking.ts` and `project/src/booking.test.ts` only; any other path in the diff fails the task |
+| Commands | only the safe commands of `project/AGENTS.md`: `npm ci`, `npm test`, `npx tsc --noEmit`, `npm run build`; no `npm install`, no `npm audit fix`, no network beyond the npm registry for `npm ci` |
+| Time limit | 20 minutes wall clock and at most 3 test runs; then it stops and reports what it has |
+| Prohibited operations | the four forbidden actions of AGENTS.md (secrets, deploy, destructive commands, dependency changes), plus: no push, no merge, no edit of tests outside `booking.test.ts`, no `.skip` / `.only` |
+| Required artifacts | a change summary, the full `git diff`, the output of `npm test` with `R3` failing before the change and passing after, `npx tsc --noEmit` and `npm run build` output, and risk notes (anything it could not check) |
+| Human approval, failure and rollback | I review the diff and the logs and merge the branch only if all checks pass and CI is green; if anything fails or the time runs out, I delete the worktree and the branch (`git worktree remove`, `git branch -D agent/r3-limits`) and `sis-05` is untouched |
 
 ### 9.2 Release decision
 
-**Decision:** GO / CONDITIONAL / NO-GO
+**Decision:** CONDITIONAL
 
 <!-- Keep one word above. GO is not allowed while any confirmed risk still scores 6 or more.
      Then 80-150 words: the test evidence, the register, the readiness level. Name at least two
      risk IDs. -->
 
 <!-- Write your justification below this line -->
+
+The release decision is CONDITIONAL because the project shows progress, but some risks remain. All 60 out of 60 tests pass, which confirms that the current tests are successful. R1 was improved, and its risk score decreased from 6 to 2. However, R4 still has a risk score of 6 because the CI pipeline does not block merges when problems are detected. This creates a serious risk that unsafe code may reach the main branch. R2, R3, and R5 are not fixed yet, but their risk scores are low. The overall readiness level is 2, so the project is not fully ready for release. The release can proceed only with clear conditions, especially improving CI protection and monitoring the remaining risks.
 
 ---
 
@@ -463,6 +667,16 @@ Tests and checks I did not run, and why:
 
 <!-- Write your reflection below this line -->
 
+I used two AI tools: Claude Code and claude.ai. Both were powered by Claude Opus 5.5. In claude.ai, I provided the project files, test outputs, and npm audit results. This information helped the AI analyze the project, identify risks, and suggest possible improvements.
+
+One useful finding was C1. The AI noticed that the check rejected the phrase “not available”. I verified this by running a command, and the R1 test failed before the fix. However, the AI also made unsupported claims. For example, D1 suggested that the npm audit output was incomplete, and M8 mentioned “broken characters”. I checked both findings and confirmed that they were unsupported.
+
+I independently checked all six findings and assigned the Likelihood (L) and Impact (I) scores myself. These scores changed the final risk ranking. R4 and R1 became the top two risks instead of R3. The R1 test confirmed that the fix worked. However, R4 still had a score of 6 because there was no test to verify its fix. This influenced my release decision: CONDITIONAL instead of GO.
+
+The AGENTS.md file was helpful because it provided project rules and safe commands. For example, it prohibited running npm audit fix. However, it needs improvement. It does not mention reasons.ts, specifies an outdated Node.js 20 version, and the linter is still not configured.
+
+Overall, AI saved time and helped identify problems, but I learned that its suggestions must always be checked with real tests and evidence.
+
 ---
 
 ## 11. AI evidence appendix
@@ -473,37 +687,37 @@ At least **three** complete exchanges.
 
 | | |
 | --- | --- |
-| Tool and date | |
-| Exact model | |
-| Prompt (summary) | |
-| Output I used | |
-| Problems I found in it | |
-| Changes I made | |
-| How I verified it | |
+| Tool and date | Claude Code (desktop app), 06.12.2026 |
+| Exact model | Claude Opus 5.5 (`claude-opus-5-5`) |
+| Prompt (summary) | I asked it to set up the branch and the project, run the commands, and improve `project/AGENTS.md` to the seven topics and four forbidden actions, with only commands that exist; and to write `project/README.md` |
+| Output I used | the new `project/AGENTS.md` and `project/README.md`; the command results in §2.2 |
+| Problems I found in it | the first `AGENTS.md` architecture table had no row for `reasons.ts` once the pattern was applied (the review found it, A3/M9); the "Node 20 or newer" line points at an end-of-life version (D3) |
+| Changes I made | kept the file; added the CI line under Test expectations in the R4 mitigation; the missing `reasons.ts` row and the Node version stay as known gaps |
+| How I verified it | ran every safe command it lists (`npm ci`, `npm test`, `npx tsc --noEmit`, `npm run build`, `npm run dev`); checker P3-P5 pass |
 
 ### 11.2 Exchange 2
 
 | | |
 | --- | --- |
-| Tool and date | |
-| Exact model | |
-| Prompt (summary) | |
-| Output I used | |
-| Problems I found in it | |
-| Changes I made | |
-| How I verified it | |
+| Tool and date | claude.ai (chat, new conversation), 06.12.2026 |
+| Exact model | Claude Opus 5.5 |
+| Prompt (summary) | my own prompt: find risks by the five categories, do not modify any file, do not invent test results; with the project files and the real `npm test` / `npm audit` output pasted (§5.1) |
+| Output I used | findings C1, M2, S1 and A2, which became R1, R3, R2 and R4; C2, which became R5 (plausible) |
+| Problems I found in it | D1 ("the audit output is incomplete") was unsupported: the full `npm audit` lists all five, my paste filter had cut two lines; M8 (broken characters) was unsupported: `App.tsx` has a normal "…" |
+| Changes I made | used only the findings I confirmed myself; labelled D1 and M8 unsupported; scored the risks myself (§6.1) |
+| How I verified it | ran the regex for C1, opened `booking.ts` for M2, ran `npm audit` for S1 and D1, opened `App.tsx` for M8, ran `ls -a` for A2 (§5.2) |
 
 ### 11.3 Exchange 3
 
 | | |
 | --- | --- |
-| Tool and date | |
-| Exact model | |
-| Prompt (summary) | |
-| Output I used | |
-| Problems I found in it | |
-| Changes I made | |
-| How I verified it | |
+| Tool and date | Claude Code (desktop app), 06.12.2026 |
+| Exact model | Claude Opus 5.5 (`claude-opus-5-5`) |
+| Prompt (summary) | after my decisions (pattern applied; top two R4 and R1) I asked it for the Strategy refactoring, a CI workflow for R4, and a fix for R1 with a test named R1 that fails first |
+| Output I used | `src/reasons.ts` and the changes in `availability.ts` / `explain.ts`; `.github/workflows/sis-05-project.yml`; the R1 fix in `validateOutput` and `test('R1 ...')` |
+| Problems I found in it | its CI proposal included an `npm audit --audit-level=high` step that would fail on every run because of the dev-only advisories (R2); the first R4 diff was a new file only, with no line in `AGENTS.md` telling an agent about the CI |
+| Changes I made | rejected the audit step; accepted the extra `AGENTS.md` line about the CI; rejected a look-behind version of `POSITIVE_RE` for R1 (§8.2) |
+| How I verified it | saw the R1 test fail before the fix and pass after; ran `npx tsc --noEmit`, the 60 tests and the build after each change (§4.4, §8.3) |
 
 ### 11.4 Checks I am keeping as FAIL or ERROR
 
@@ -511,4 +725,4 @@ Use the same IDs as `known_fails` in `submission.yml`. Write `none` if the run i
 
 | Check | Why it stays |
 | --- | --- |
-| | |
+| none | the last run of `python tests/check_sis.py` gave 23 PASS, 0 FAIL, 0 ERROR |
