@@ -4,6 +4,7 @@
 // User text and model output are both treated as untrusted data.
 
 import { REASON_CODES, type ReasonCode } from './booking';
+import { REASONS } from './reasons';
 
 export type ExplanationInput = {
   roomLabel: string;
@@ -101,21 +102,12 @@ export function validateOutput(raw: unknown, input: ExplanationInput): string | 
   return explanation;
 }
 
-const REASON_TEXT: Record<ReasonCode, string> = {
-  invalid_time: 'the end must be after the start and both times must fall within the same day',
-  past_time: 'the requested start time is not in the future',
-  too_long: 'bookings can be at most 120 minutes long',
-  room_blocked: 'the room is blocked for bookings',
-  overlap: 'it overlaps an existing booking',
-  available: 'it is within the rules and does not overlap any existing booking',
-};
-
 /** Deterministic fallback text built only from the reason code and the request times (F4). */
 export function fallbackExplanation(input: ExplanationInput): string {
   const slot = `${input.start}-${input.end}`;
   return input.isAvailable
-    ? `The room is available for ${slot} because ${REASON_TEXT.available}.`
-    : `The room is unavailable for ${slot} because ${REASON_TEXT[input.reasonCode]}.`;
+    ? `The room is available for ${slot} because ${REASONS.available.because}.`
+    : `The room is unavailable for ${slot} because ${REASONS[input.reasonCode].because}.`;
 }
 
 /** Mock adapter: builds an explanation from the structured input. No network, no key. */
@@ -124,7 +116,7 @@ export const mockAdapter: ExplanationAdapter = {
   async explain(input) {
     const status = input.isAvailable ? 'is available' : 'is unavailable';
     return {
-      explanation: `${input.roomLabel} ${status} from ${input.start} to ${input.end} because ${REASON_TEXT[input.reasonCode]}.`,
+      explanation: `${input.roomLabel} ${status} from ${input.start} to ${input.end} because ${REASONS[input.reasonCode].because}.`,
     };
   },
 };

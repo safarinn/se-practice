@@ -4,6 +4,7 @@
 
 import { availabilityReason, type ReasonCode } from './booking';
 import { BOOKINGS, ROOM_LABEL, type Booking } from './campusData';
+import { REASONS } from './reasons';
 import { MAX_DURATION_MINUTES, formatTime, validateInput, type InputProblem } from './validation';
 
 export type { ReasonCode } from './booking';
@@ -46,26 +47,15 @@ export function checkAvailability(input: AvailabilityInput): AvailabilityResult 
   const reasonCode = availabilityReason({ start, end, now, blocked: input.roomBlocked, bookings });
   const slot = `${formatTime(start)}-${formatTime(end)}`;
 
-  switch (reasonCode) {
-    case 'invalid_time': // not reachable after validateInput, kept so every code has a message
-      return { isAvailable: false, reasonCode, message: INVALID_MESSAGES.bad_duration };
-    case 'past_time':
-      return { isAvailable: false, reasonCode, message: `Choose a start time later than now (${formatTime(now)}).` };
-    case 'too_long':
-      return { isAvailable: false, reasonCode, message: `A booking can last at most ${MAX_DURATION_MINUTES} minutes.` };
-    case 'room_blocked':
-      return { isAvailable: false, reasonCode, message: `${ROOM_LABEL} is blocked.` };
-    case 'overlap': {
-      const hit = bookings.find(b => start < b.end && end > b.start)!;
-      return {
-        isAvailable: false,
-        reasonCode,
-        message: `${slot} overlaps the booking ${formatTime(hit.start)}-${formatTime(hit.end)}.`,
-      };
-    }
-    case 'available':
-      return { isAvailable: true, reasonCode, message: `${ROOM_LABEL} is available ${slot}.` };
-  }
+  const hit = reasonCode === 'overlap' ? bookings.find(b => start < b.end && end > b.start) : undefined;
+  const message = REASONS[reasonCode].message({
+    roomLabel: ROOM_LABEL,
+    slot,
+    now: formatTime(now),
+    maxMinutes: MAX_DURATION_MINUTES,
+    overlapped: hit ? `${formatTime(hit.start)}-${formatTime(hit.end)}` : '',
+  });
+  return { isAvailable: reasonCode === 'available', reasonCode, message };
 }
 
 /** The request's end as "HH:MM" ("24:00" allowed), or null when it cannot be computed. */

@@ -127,22 +127,68 @@ Where each topic is in the file (the heading, or the line).
 
 <!-- One problem: the file and lines, and why it makes the code harder to change. Write below this line -->
 
+Duplicated conditionals on the reason code. At the baseline, what each of the six codes means is
+written twice: a `switch (reasonCode)` with six message cases in `project/src/availability.ts`
+lines 49-68, and a separate `REASON_TEXT` table in `project/src/explain.ts` lines 104-111. A change to
+a rule or its wording must be made in both places, and nothing forces it: the two have already
+drifted (`invalid_time` on the page is about the duration; in `explain.ts` it still talks about an
+end time the page no longer has, weakness 2 in §2.4).
+
 ### 4.2 The pattern I evaluated
 
 <!-- Strategy, Adapter, or another you can name; what it would change for this problem. Write below this line -->
 
+Strategy, in its table form: one entry per reason code, each holding how to phrase that code
+(`message(context)` for the page and `because` for the explanation), in a new module
+`src/reasons.ts`. `availability.ts` replaces its `switch` with `REASONS[reasonCode].message(...)`
+and `explain.ts` replaces `REASON_TEXT` with `REASONS[code].because`. It makes the code shorter, not
+longer, and a reworded or added reason becomes a one-file change. A class hierarchy or an Adapter
+would add files without solving more of this problem.
+
 ### 4.3 My decision, before and after
 
-**Decision:** applied / not warranted
+**Decision:** applied
 
 <!-- Why, and the structure before and after (functions, modules, or a diagram in a code block). Write below this line -->
+
+Why (my decision): the texts in two places have already diverged.
+
+```text
+before                                         after
+availability.ts                                reasons.ts   (new, 50 lines)
+  checkAvailability()                            REASONS: Record<ReasonCode, { message(c), because }>
+    switch (reasonCode)  6 cases, 6 messages   availability.ts
+explain.ts                                       checkAvailability() -> REASONS[code].message({...})
+  REASON_TEXT  6 entries                       explain.ts
+  fallbackExplanation() -> REASON_TEXT[code]     fallbackExplanation(), mockAdapter -> REASONS[code].because
+  mockAdapter           -> REASON_TEXT[code]
+```
+
+`git diff --stat`: `availability.ts` 30 lines changed (-20 net), `explain.ts` 16 (-12 net), plus
+`reasons.ts`. Every message and explanation text is word for word the same as before, so this
+refactoring changes no behaviour; the outdated `invalid_time` wording is carried over unchanged and
+left for the risk work (§5-§8).
 
 ### 4.4 The acceptance criteria still hold
 
 The real output of the same checks, run after the decision:
 
 ```text
-(paste here)
+$ npx tsc --noEmit
+(no output, exit code 0)
+$ npx vitest run
+ RUN  v3.2.4 /Users/nuralimuratov/Desktop/SE/se-practice/sis-05/project
+
+ ✓ src/booking.test.ts (20 tests) 3ms
+ ✓ src/availability.test.ts (26 tests) 4ms
+ ✓ src/explain.test.ts (13 tests) 117ms
+
+ Test Files  3 passed (3)
+      Tests  59 passed (59)
+   Start at  12:51:29
+   Duration  504ms (transform 165ms, setup 0ms, collect 215ms, tests 124ms, environment 0ms, prepare 268ms)
+$ npm run build
+✓ built in 316ms
 ```
 
 ---
