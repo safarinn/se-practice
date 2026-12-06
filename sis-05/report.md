@@ -1,8 +1,8 @@
 # SIS #05 — Report
 
-**Name:**
+**Name:** Muratov Nurali
 **Group:**
-**Date:**
+**Date:** 06.12.2026
 
 Fill in every section. **Do not delete, rename or renumber the headings.** The checker and the
 grader find your answers by them. You can add rows to any table, but never remove its header.
@@ -13,13 +13,13 @@ grader find your answers by them. You can add rows to any table, but never remov
 
 | | |
 | --- | --- |
-| Project (name, and what it does in one line) | |
-| Language and stack | |
-| Where it comes from (my own / Smart Campus / other: say what) | |
-| Baseline commit — the project brought in unchanged (§3 of the README) | |
-| Assistant (tool) | |
-| Exact model (with its version, or `not displayed`) | |
-| Where I ran the commands (my computer / Codespace / Bolt terminal / …) | |
+| Project (name, and what it does in one line) | Smart Campus Room Availability: a web page that says whether fictional Room A-101 is free for a start time and a duration, with a reason code |
+| Language and stack | TypeScript, React 18, Vite 5, Vitest 3.2.4 |
+| Where it comes from (my own / Smart Campus / other: say what) | Smart Campus: the app as it stands at the end of my Week 12 branch (`week-12/app`, commit `92f56fd`); everything in this report is new work about the code as it is now |
+| Baseline commit — the project brought in unchanged (§3 of the README) | `506aa41` |
+| Assistant (tool) | Claude Code (desktop app) for the project work; claude.ai (chat) for the read-only risk review |
+| Exact model (with its version, or `not displayed`) | Claude Opus 5.5 (`claude-opus-5-5`) |
+| Where I ran the commands (my computer / Codespace / Bolt terminal / …) | my computer (macOS, Node 25.6.1, npm) |
 
 ---
 
@@ -31,11 +31,11 @@ Real paths in `project/`.
 
 | Part | Where (paths) and what it does |
 | --- | --- |
-| Entry points | |
-| Modules | |
-| Dependencies (and where they are declared) | |
-| Tests | |
-| Build / run scripts | |
+| Entry points | `project/index.html` loads `project/src/main.tsx`, which renders `App` from `project/src/App.tsx` |
+| Modules | `src/App.tsx`: the form and the result display · `src/availability.ts`: `checkAvailability()` returns `{isAvailable, reasonCode, message}` · `src/validation.ts`: `validateInput()`, `parseTime()`, `parseDuration()` (rule 1) · `src/booking.ts`: `availabilityReason()` (rules 2-6), `canBook()`, `toRequest()` · `src/campusData.ts`: the fixed bookings B1, B2 · `src/explain.ts`: the optional "Explain availability" feature with a mock adapter, timeout and fallback text · `src/index.css`: styles |
+| Dependencies (and where they are declared) | `project/package.json`: react, react-dom; dev: vite, @vitejs/plugin-react, typescript, vitest, @types/react, @types/react-dom; exact versions locked in `project/package-lock.json` |
+| Tests | `src/booking.test.ts` (20), `src/availability.test.ts` (26), `src/explain.test.ts` (13), run by Vitest |
+| Build / run scripts | `package.json` scripts: `dev` (vite), `build` (`tsc && vite build`), `preview`, `test` (`vitest run`) |
 
 ### 2.2 Commands
 
@@ -44,16 +44,29 @@ At least three. **Kind:** `test`, `lint`, `type`, `build` or `run`. **Exists:** 
 
 | Command | Kind | Exists | Result | Note |
 | --- | --- | --- | --- | --- |
-| | | | | |
-| | | | | |
-| | | | | |
+| `npm test` (`vitest run`) | test | yes | pass | 3 files, 59 tests passed (§2.3) |
+| `npx tsc --noEmit` | type | yes | pass | printed nothing, exit code 0 |
+| `npx eslint .` | lint | no | missing | no ESLint in `package.json` and no config file; `npx` only offered to download eslint 10.16.0, so I stopped it |
+| `npm run build` | build | yes | pass | `tsc && vite build`: `dist/index.html`, one CSS and one JS file (150.99 kB), "built in 349ms" |
+| `npm run dev` | run | yes | pass | Vite dev server; the page loads and checks a request |
+| `npm audit` | test | yes | fail | "5 vulnerabilities (2 moderate, 1 high, 2 critical)" in tinypool, `@vitest/mocker`, esbuild; `npm audit --omit=dev`: "found 0 vulnerabilities" |
 
 ### 2.3 Baseline output
 
 The **real** output of the baseline test run (or of running the program, if there were no tests):
 
 ```text
-(paste here)
+$ cd sis-05/project && npx vitest run
+ RUN  v3.2.4 /Users/nuralimuratov/Desktop/SE/se-practice/sis-05/project
+
+ ✓ src/booking.test.ts (20 tests) 3ms
+ ✓ src/availability.test.ts (26 tests) 3ms
+ ✓ src/explain.test.ts (13 tests) 116ms
+
+ Test Files  3 passed (3)
+      Tests  59 passed (59)
+   Start at  12:40:25
+   Duration  446ms (transform 97ms, setup 0ms, collect 137ms, tests 122ms, environment 0ms, prepare 194ms)
 ```
 
 ### 2.4 Weaknesses and missing checks
@@ -63,9 +76,10 @@ it) or `assumption` (not yet shown).
 
 | # | Weakness or missing check | Evidence | Kind |
 | --- | --- | --- | --- |
-| 1 | | | |
-| 2 | | | |
-| 3 | | | |
+| 1 | No linter is configured in the project | `npx eslint .`: no ESLint in `project/package.json` and no config; npx only offered to download it | fact |
+| 2 | The explanation text for `invalid_time` still says "the end must be after the start", but the page has no end field any more | `project/src/explain.ts` line 105 | fact |
+| 3 | `toRequest()` and `canBook()` are used only by the tests, not by the page (dead code) | `project/src/booking.ts` lines 26 and 40; `grep -rn "toRequest\|canBook" src` finds them only in `booking.ts` and `booking.test.ts` | fact |
+| 4 | There is no test for `App.tsx`; if the screen breaks, the tests will not notice | `project/src/` has no `App.test.tsx`; not shown that a broken screen would pass the tests | assumption |
 
 ### 2.5 Acceptance criteria
 
@@ -73,9 +87,11 @@ Three to five things that must still be true after every change, and how you che
 
 | ID | Must remain true | How I check it (a test, a command, a step) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
+| AC1 | The rules run in the fixed order and return one of the six reason codes: invalid_time, past_time, too_long, room_blocked, overlap, available | `npm test`: `src/availability.test.ts` (T1-T8 and the rule-order tests) and `src/booking.test.ts` pass |
+| AC2 | A booking that only touches another one is not an overlap (13:00 for 60 min is `available`) | `npm test`: test `T7` in `src/availability.test.ts` |
+| AC3 | A check never changes the bookings: after any number of checks they are exactly B1 10:00-11:00 and B2 14:00-15:00 | `npm test`: test `T8` in `src/availability.test.ts` |
+| AC4 | The project type-checks and builds | `npx tsc --noEmit` prints nothing; `npm run build` ends with "built in" |
+| AC5 | The page shows the decision, the reason code and the message as plain text | `npm run dev`, check 11:30 / 60 min: "Available", `reasonCode available`; `grep -rn "innerHTML" src` finds nothing |
 
 ---
 
@@ -85,9 +101,9 @@ Three to five things that must still be true after every change, and how you che
 
 | | |
 | --- | --- |
-| File (`project/AGENTS.md` or `project/CLAUDE.md`) | |
-| Created or improved? | |
-| Does the assistant load it by itself? (`yes` / `no, I pasted it` / `not sure, I pasted it`) | |
+| File (`project/AGENTS.md` or `project/CLAUDE.md`) | `project/AGENTS.md` |
+| Created or improved? | improved: the baseline file (Week 10-11) named only `booking.test.ts`, listed the old start/end criteria, allowed "Add packages when a task needs them" and "Edit any file", and had no conventions or forbidden-actions section. Rewritten with the seven topics (diff from `506aa41`) |
+| Does the assistant load it by itself? (`yes` / `no, I pasted it` / `not sure, I pasted it`) | not sure, I pasted it: Claude Code loads `CLAUDE.md` by itself, and I am not sure it loads `AGENTS.md`, so it read the file in the session; for the claude.ai review I pasted the whole file into the prompt (§5.1) |
 
 ### 3.2 What it covers
 
@@ -95,13 +111,13 @@ Where each topic is in the file (the heading, or the line).
 
 | Topic | Where in the file |
 | --- | --- |
-| Purpose | |
-| Architecture | |
-| Setup | |
-| Safe commands | |
-| Coding conventions | |
-| Test expectations | |
-| Forbidden actions | |
+| Purpose | `## Purpose` (what the page does, the six reason codes, fictional data only) |
+| Architecture | `## Architecture` (a table: each file in `src/` and its responsibility) |
+| Setup | `## Setup` (`npm ci`, `npm run dev`, Node 20+) |
+| Safe commands | `## Safe commands` (`npm test`, `npx tsc --noEmit`, `npm run build`, `npm run dev`, `npm audit`; all exist; "no linter configured") |
+| Coding conventions | `## Coding conventions` (strict TypeScript, three layers apart, fixed rule order, no `innerHTML`, fictional data) |
+| Test expectations | `## Test expectations` (tests, type check and build pass; a failing test first, named by risk ID; never skip or weaken a test; real output only) |
+| Forbidden actions | `## Forbidden actions` (never commit secrets, never deploy, never run destructive commands, never change dependencies without review; no login/database; no merge or push) |
 
 ---
 
