@@ -93,7 +93,9 @@ export function validateOutput(raw: unknown, input: ExplanationInput): string | 
   if (!input.isAvailable && !negative) return null;
   // An available answer must say so; an unavailable one must not also call the room available
   // ("not unavailable, it is available").
-  if (POSITIVE_RE.test(explanation) !== input.isAvailable) return null;
+  // Negated phrases ("not available") are removed first, so their positive word does not count (R1).
+  const withoutNegations = explanation.replace(new RegExp(NEGATIVE_RE.source, 'gi'), ' ');
+  if (POSITIVE_RE.test(withoutNegations) !== input.isAvailable) return null;
   // Must not name a time the request does not contain.
   const allowed = new Set([input.start, input.end]);
   for (const t of explanation.match(/\b\d{1,2}:\d{2}\b/g) ?? []) {

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 
 import { availabilityReason, canBook } from './booking';
-import { explainAvailability, mockAdapter, type ExplanationAdapter, type ExplanationInput } from './explain';
+import { explainAvailability, mockAdapter, validateOutput, type ExplanationAdapter, type ExplanationInput } from './explain';
 
 // Fixed example from README Part 5: room booked 10:00-11:00, now 09:00 (minutes after midnight).
 const booking = [{ start: 600, end: 660 }];
@@ -136,4 +136,14 @@ test('V2 F2: an answer that says both unavailable and available is replaced by t
   const both: ExplanationAdapter = { name: 'both', explain: async () => ({ explanation: 'Room A-101 is not unavailable, it is available.' }) };
   const r = await explainAvailability(input('10:30', '11:30', req), both, 1000);
   expect(r).toMatchObject({ ok: true, source: 'fallback', isAvailable: false });
+});
+
+test('R1 an unavailable explanation that says "not available" is accepted, not replaced by the fallback', () => {
+  const input: ExplanationInput = {
+    roomLabel: 'Room A-101', start: '10:30', end: '11:30', isAvailable: false, reasonCode: 'overlap',
+  };
+  const text = 'Room A-101 is not available from 10:30 to 11:30 because it overlaps an existing booking.';
+  expect(validateOutput({ explanation: text }, input)).toBe(text);
+  // still rejected: an unavailable result described as available
+  expect(validateOutput({ explanation: 'Room A-101 is not unavailable, it is available.' }, input)).toBeNull();
 });
