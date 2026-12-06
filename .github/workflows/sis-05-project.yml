@@ -1,0 +1,39 @@
+# CI for sis-05/project (risk R4): runs the safe commands from sis-05/project/AGENTS.md
+# on every push and pull request that touches the project.
+name: sis-05 project checks
+
+on:
+  push:
+    paths:
+      - "sis-05/project/**"
+      - ".github/workflows/sis-05-project.yml"
+  pull_request:
+    paths:
+      - "sis-05/project/**"
+      - ".github/workflows/sis-05-project.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: sis-05/project
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: sis-05/project/package-lock.json
+      - name: Install (exact versions from the lockfile)
+        run: npm ci
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Tests
+        run: npm test
+      - name: Build
+        run: npm run build
