@@ -59,7 +59,9 @@ There is no linter configured; do not claim a lint run.
 
 ## Test expectations
 
-- `npm test` and `npx tsc --noEmit` pass before a change is done, and `npm run build` succeeds.
+- `npm test` and `npx tsc --noEmit` pass before a change is done, and `npm run build` succeeds;
+  CI (`.github/workflows/sis-05-project.yml`) runs the same checks on every push, and a red run
+  means the change is not done.
 - A bug fix comes with a test that fails before the fix; name it after the risk or bug ID
   (for example `test('R1 ...')`).
 - Never delete, skip (`.skip`, `.only`) or weaken an existing test to make a change pass.
