@@ -2,7 +2,7 @@
 
 **Name:** Muratov Nurali
 **Group:** Monday 16-19:00
-**Date:**
+**Date:**10.12.2026
 
 Fill in every section. **Do not delete, rename or renumber the headings.** The checker and the
 grader find your answers by them. You can add rows to any table, but never remove its header.
@@ -15,7 +15,7 @@ Write GitHub's real issue and pull request numbers (`#4`, not "Issue 1") whereve
 | | |
 | --- | --- |
 | Starting point (`week-12`, `week-11` or `new`) | week-12 |
-| Baseline commit — Part 1, step 5 | |
+| Baseline commit — Part 1, step 5 | 4ccedb2 |
 | Stack (language, framework, test runner) | TypeScript, React 18, Vite 5, Vitest 3.2.4 |
 | Test command | `npm test` (runs `vitest run`), from `week-13/app` |
 | My GitHub username | safarinn |
@@ -74,19 +74,21 @@ $ npm test
 
 | | Issue #1 — the message | Issue #2 — the regression test |
 | --- | --- | --- |
-| GitHub number | | |
-| Title | | |
-| Current behaviour | | |
-| Expected behaviour | | |
-| Acceptance criteria | | |
-| Owner (assignee) | | |
-| Labels | | |
-| Status (board column or open / closed) | | |
-| Linked to | | |
+| GitHub number | #20 | #21 |
+| Title | Improve feedback for invalid duration > 120 | Add a regression test for 121 minutes |
+| Current behaviour | For 11:30 and 121 minutes (now 09:00, not blocked) the page shows `too_long` and "A booking can last at most 120 minutes.", without what was entered or what to do | No test pins the 121-minute message; test T5 in app/src/availability.test.ts checks only the code `too_long` |
+| Expected behaviour | The reason code stays `too_long`; the message names the limit 120, the entered 121 and what to do (choose 120 or less); no booking decision changes | A test that fails if the reason code or the message for 121 minutes changes |
+| Acceptance criteria | AC2 duration is > 0 and <= 120 minutes: 121 is still too_long, 120 still available (C2); AC6 invalid inputs show understandable feedback: the message names 120, 121 and the next step; C1-C7 keep the baseline codes | C3: 11:30, 121 min gives too_long and the message contains 120 and 121; C2: 11:30, 120 min is still available; npm test passes on the branch |
+| Owner (assignee) | safarinn | safarinn |
+| Labels | enhancement | test |
+| Status (board column or open / closed) | Todo on the project board, open | Todo on the project board, open |
+| Linked to | #21 (Issue #21 says Related to #20) | Related to #20 |
 
 ### 3.2 The board
 
 <!-- What evidence/issues.png shows: the board or the list, and where each issue is. Write below this line -->
+
+`evidence/issues.png` shows the GitHub project board "@safarinn's untitled project" with three columns. Both issues are in **Todo**: se-practice #20 "Improve feedback for invalid duration > 120" and se-practice #21 "Add a regression test for 121 minutes", each assigned to safarinn. In Progress and Done are empty.
 
 ---
 
@@ -96,8 +98,8 @@ $ npm test
 
 | | |
 | --- | --- |
-| Branch name | |
-| Created from | |
+| Branch name | fix/duration-feedback |
+| Created from | week-13 at 4ccedb2 |
 
 ### 4.2 Its commits
 
@@ -105,22 +107,22 @@ One row per commit on the branch. The message is the one you wrote, copied.
 
 | Commit (short hash) | Message | Issue |
 | --- | --- | --- |
-| | | |
-| | | |
+| e3ffcb6 | Explain the 120-minute limit for long requests (#20) | #20 |
+| 0541df4 | Add C3 regression test for 121 minutes (#21) | #21 |
 
 ### 4.3 The changed files
 
 | File in `app/` | What changed | Issue |
 | --- | --- | --- |
-| | | |
-| | | |
+| `app/src/availability.ts` | the `too_long` message only (line 55): names the entered minutes, the limit 120 and what to do; the reason code and the rules are untouched | #20 |
+| `app/src/availability.test.ts` | new tests "C3: 121 minutes is too_long and says the limit" and "C2: 120 minutes, the limit, is still available" | #21 |
 
 ### 4.4 The message, before and after
 
 | | Message for 11:30, 121 min |
 | --- | --- |
-| Before (baseline) | |
-| After (branch) | |
+| Before (baseline) | A booking can last at most 120 minutes. |
+| After (branch) | 121 minutes is too long: a booking can last at most 120 minutes. Choose 120 or less. |
 
 ---
 
@@ -133,13 +135,13 @@ One row per commit on the branch. The message is the one you wrote, copied.
 
 | ID | Input | Expected | Before: observed | After: observed | Verdict |
 | --- | --- | --- | --- | --- | --- |
-| C1 | | | | | |
-| C2 | | | | | |
-| C3 | | | | | |
-| C4 | | | | | |
-| C5 | | | | | |
-| C6 | | | | | |
-| C7 | | | | | |
+| C1 | 11:30, 0 min | `invalid_time` | invalid_time: Enter a duration from 1 to 120 minutes, in whole minutes. | invalid_time: Enter a duration from 1 to 120 minutes, in whole minutes. | PASS |
+| C2 | 11:30, 120 min (ends 13:30) | `available` | available: Room A-101 is available 11:30-13:30. | available: Room A-101 is available 11:30-13:30. | PASS |
+| C3 | 11:30, 121 min | `too_long`, with the new message | too_long: A booking can last at most 120 minutes. | too_long: 121 minutes is too long: a booking can last at most 120 minutes. Choose 120 or less. | PASS |
+| C4 | 10:30, 60 min | `overlap` | overlap: 10:30-11:30 overlaps the booking 10:00-11:00. | overlap: 10:30-11:30 overlaps the booking 10:00-11:00. | PASS |
+| C5 | 11:30, 60 min, blocked = yes | `room_blocked` | room_blocked: Room A-101 is blocked. | room_blocked: Room A-101 is blocked. | PASS |
+| C6 | 13:00, 60 min (ends when B2 starts) | `available` | available: Room A-101 is available 13:00-14:00. | available: Room A-101 is available 13:00-14:00. | PASS |
+| C7 | run C1-C6, then look at the bookings | still exactly B1 and B2, `unchanged` | unchanged: B1 10:00-11:00 and B2 14:00-15:00 | unchanged: B1 10:00-11:00 and B2 14:00-15:00 | PASS |
 
 ### 5.2 The suite on the branch
 
@@ -147,15 +149,33 @@ The regression test (file and test name):
 
 <!-- e.g. src/request.test.ts, "C3: 121 minutes is too_long and says the limit". Write below this line -->
 
+`app/src/availability.test.ts`, test "C3: 121 minutes is too_long and says the limit" (it checks the code `too_long`, the exact new message, and that it contains 120 and 121), plus "C2: 120 minutes, the limit, is still available". On the old message the C3 test failed (`Expected: "121 minutes is too long: ..."`, `Received: "A booking can last at most 120 minutes."`); after the change it passes.
+
 The test command and its **real** output on the branch:
 
 ```text
-(paste here)
+$ npm test
+> smart-campus-availability@0.0.0 test
+> vitest run
+
+
+ RUN  v3.2.4 /Users/nuralimuratov/Desktop/SE/se-practice/week-13/app
+
+ ✓ src/booking.test.ts (20 tests) 3ms
+ ✓ src/availability.test.ts (28 tests) 3ms
+ ✓ src/explain.test.ts (13 tests) 118ms
+
+ Test Files  3 passed (3)
+      Tests  61 passed (61)
+   Start at  19:49:12
+   Duration  419ms (transform 93ms, setup 0ms, collect 134ms, tests 124ms, environment 0ms, prepare 165ms)
 ```
 
 ### 5.3 Before and after
 
 <!-- What evidence/before.png and evidence/after.png show. Write below this line -->
+
+`evidence/before.png`: the page on the baseline 4ccedb2 with now 09:00, start 11:30, 121 minutes, not blocked: Unavailable, `too_long`, "A booking can last at most 120 minutes." `evidence/after.png`: the same request on `fix/duration-feedback`: still Unavailable and `too_long`, now "121 minutes is too long: a booking can last at most 120 minutes. Choose 120 or less." The bookings list shows B1 and B2 in both.
 
 ---
 
