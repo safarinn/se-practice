@@ -21,8 +21,8 @@ Write GitHub's real issue and pull request numbers (`#4`, not "Issue 1") whereve
 | My GitHub username | safarinn |
 | My reviewer's GitHub username (reviews my PR) | |
 | The classmate whose PR I review (GitHub username) | |
-| AI chat for Parts 7–8 (tool) | |
-| Its exact model (with its version, or `not displayed`) | |
+| AI chat for Parts 7–8 (tool) | claude.ai (web chat) |
+| Its exact model (with its version, or `not displayed`) | Claude Opus 5.5 |
 
 ---
 
@@ -183,15 +183,37 @@ $ npm test
 
 | | |
 | --- | --- |
-| Pull request URL | |
-| Base ← compare | |
-| Title | |
-| Issues linked | |
+| Pull request URL | https://github.com/safarinn/se-practice/pull/23 |
+| Base ← compare | week-13 ← fix/duration-feedback |
+| Title | Explain the 120-minute limit for long requests |
+| Issues linked | #20, #21 |
 
 The description as it stands on GitHub, pasted:
 
 ```text
-(paste here)
+## Problem
+
+For a 121-minute request (11:30, now 09:00, not blocked) the page said only "A booking can last at most 120 minutes." It did not say what was entered or what to do (#20). No test pinned that message (#21).
+
+Closes the work of #20 and #21 (they are closed by hand after the merge, because the base is week-13, not main).
+
+## Changed files
+
+- `week-13/app/src/availability.ts`: only the `too_long` message (line 55). It now names the entered minutes, the limit 120 and what to do: "121 minutes is too long: a booking can last at most 120 minutes. Choose 120 or less." The reason code, the rule order and the bookings B1/B2 are unchanged. (#20)
+- `week-13/app/src/availability.test.ts`: new tests "C3: 121 minutes is too_long and says the limit" and "C2: 120 minutes, the limit, is still available". (#21)
+
+## Test evidence
+
+- `npm test` on the branch: 3 test files, 61 passed (59 on the baseline 4ccedb2 + the 2 new tests). `npx tsc --noEmit`: no errors.
+- The C3 test failed on the old message (Received: "A booking can last at most 120 minutes.") and passes after the change.
+- C1-C7 on the baseline and on the branch: the same reason codes (invalid_time, available, too_long, overlap, room_blocked, available, bookings unchanged); only C3's message changed. 7/7 PASS.
+- Screenshots: before.png and after.png below.
+
+## Risks
+
+- Low. Only one message string changed; no booking decision, rule order or data.
+- The message uses the computed duration (`end - start`), which equals the entered minutes for every request that reaches `too_long`.
+- Test T5 still checks only `/120 minutes/`; the new C3 test pins the full text, so a later rewording must update C3.
 ```
 
 ---
@@ -239,13 +261,32 @@ Copy each comment as written. **Changed:** what you changed in reply, or `no` an
 What you sent, exactly (and what you attached: the diff):
 
 ```text
-(paste here)
+Review this pull request diff in read-only mode: do not rewrite or modify any file. Review it three times, as three reviewers: a security reviewer (permissions, secrets, input risks), a performance reviewer (unnecessary work, regressions) and a test reviewer (missing cases, weak assertions). For each finding give the file and line, a severity (high, medium or low) and the evidence.
+
+[attached below the prompt, pasted in full: week-13/evidence/fix.diff, 2 files, 36 lines, as committed on week-13]
 ```
 
 The answer, unedited:
 
 ```text
-(paste here)
+I reviewed only the diff you pasted. I didn't open the repo or run the tests, and I changed nothing. Line numbers are for the new version of each file.
+Security reviewer
+No high or medium findings. The new message only adds a number, so it can't inject markup even if the UI renders it as HTML.
+
+* Low: `week-13/app/src/availability.ts:55`. The message repeats back a value that comes from user input (`end - start`). The diff doesn't show whether the duration is checked to be a whole, positive number. If it isn't, a value like `120.5` would produce "120.5 minutes is too long". `NaN` won't reach this branch, because `NaN > 120` is false, but it may slip through as "available" somewhere else. This is a check on input validation, not an exploit.
+
+Performance reviewer
+No findings. The change adds one subtraction, and only on the error path. It adds no new loops, allocations or I/O, and nothing slows down.
+Test reviewer
+
+* Medium: `availability.ts:55` is only tested with 121 (`availability.test.ts:48–54`). The message now uses a calculated value, `end - start`, but there's only one test input. One value can't tell a correct calculation from a hard-coded one or a wrong unit. If `start` and `end` are `Date`s or milliseconds rather than minutes, the message would be wrong by a large factor. If `end` is ever clamped or wrapped (for example at closing time or midnight), the number could be wrong or negative. Suggested fix: add a second case, such as 180 minutes. Also add one where `start + duration` passes midnight or closing time, which pins down both the number and which reason code wins.
+* Medium: code smell, `availability.ts:55`. The duration is worked out again as `end - start` instead of using the duration the caller passed in. The tests can't show that these two values always match. Using the input's duration directly removes the risk; otherwise, add a test for it.
+* Low: `availability.test.ts:52–53`. The two `toContain('120')` and `toContain('121')` checks add nothing. The `toBe` on line 51 already asserts the exact string, so they can never fail on their own. Remove them, or replace `toBe` with them if you meant to make the test less brittle.
+* Low: `availability.test.ts:48` repeats the existing T5 test (line ~43, also `11:30`, 121 min). Both cover the same input. Merge them, or change T5 to use a different duration so it checks the calculation as well.
+* Low: `availability.test.ts:56–58`. The boundary test for C2 (exactly 120 minutes) is good. Its time is fixed at `11:30`, so it depends on the existing mocked "now" being before 11:30. If the clock setup changes, this test fails with `past_time` and the failure won't point to the real cause. Worth checking that the clock mock is set explicitly for this file.
+* Low (nit): The C3 test comes before C2 in the file. Ordering them C2 then C3 would read more easily.
+
+Overall: safe to merge from a security and performance point of view. Before merging, I'd add one more duration test (and ideally one that crosses midnight or closing time) to lock down the `end - start` calculation.
 ```
 
 ### 8.2 The findings, classified
@@ -255,9 +296,9 @@ The answer, unedited:
 
 | Reviewer | Finding | File and line | Severity | Classification | What I checked |
 | --- | --- | --- | --- | --- | --- |
-| | | | | | |
-| | | | | | |
-| | | | | | |
+| security | a non-whole duration like 120.5 could reach the message as "120.5 minutes is too long" | app/src/availability.ts:55 | low | unsupported | app/src/validation.ts line 51 rejects non-whole numbers (`Number.isInteger`), so 120.5 never reaches too_long |
+| performance | no slowdown: one subtraction, only on the too_long error path, no new loops or I/O | app/src/availability.ts:55 | low | confirmed | in fix.diff one changed line in availability.ts, no loops |
+| tests | the C2 boundary test depends on a mocked "now" and would fail with past_time if the clock setup changed | app/src/availability.test.ts:56 | low | unsupported | there is no mock: app/src/availability.test.ts lines 10-12 pass now: '09:00' straight into the function |
 
 ---
 
@@ -268,28 +309,107 @@ The answer, unedited:
 What you sent, exactly (the deck's prompt, then the file list and test command you gave it):
 
 ```text
-(paste here)
+Draft a bounded background-agent task for a 121-minute validation test. Use an isolated feature branch and fictional test data only. Allow only repository inspection, focused edits and local tests. Return a diff, test output and a reviewable PR description. Require human approval before merge; do not deploy.
+
+Project files (week-13/app): index.html, package.json, package-lock.json, tsconfig.json, vite.config.ts, AGENTS.md, README.md, .gitignore, src/main.tsx, src/App.tsx, src/validation.ts, src/booking.ts, src/booking.test.ts, src/availability.ts, src/availability.test.ts, src/campusData.ts, src/explain.ts, src/explain.test.ts, src/index.css.
+Test command: npm test (vitest run), run from week-13/app. The issue is #21 "Add a regression test for 121 minutes".
 ```
 
-The answer, unedited:
+The answer, unedited (one change of form only: the answer's own markdown code fence is written as [code block start] / [code block end], because a nested fence would end this block early):
 
 ```text
-(paste here)
+Here's a task brief you can paste into the background agent. Wording that depends on your code is left for the agent to confirm from the repo, so the brief doesn't guess at it.
+markdown
+
+[code block start: markdown]
+# Task: Regression test for a 121-minute booking (issue #21)
+
+## Goal
+Add a regression test for issue #21, "Add a regression test for 121 minutes", in `week-13/app`.
+Work out what the app should do with a 121-minute duration, using the code, README.md,
+AGENTS.md and existing tests. Then pin that behaviour down with a focused test.
+The deliverable is a test. Do not redesign anything.
+
+## Scope and boundaries
+- **Branch:** create `test/issue-21-121-minutes` from the current default branch. Work only on that branch.
+  Do not touch `main` or any other branch.
+- **Directory:** work only in `week-13/app`. Follow AGENTS.md wherever it is stricter than this brief.
+- **Allowed actions:**
+  - Read any file in the repo.
+  - Make focused edits, normally in one test file (most likely `src/booking.test.ts`
+    or `src/availability.test.ts`, whichever already covers duration validation).
+  - Run local commands: `npm test`, `npx vitest run <file>`, `npx tsc --noEmit`, plus local git
+    commands (`status`, `diff`, `log`, `checkout -b`, `add`, `commit`).
+  - Run `npm ci` only if `node_modules` is missing, and only from the existing lockfile.
+- **Production code:** do not change it by default. If the new test shows a real bug, you may make
+  the smallest fix needed in `src/validation.ts` / `src/booking.ts` / `src/availability.ts`.
+  Explain the fix in the PR description and keep it in its own commit.
+- **Test data:** fictional only. Reuse existing fixtures from `src/campusData.ts`, or add clearly
+  invented values inline in the test (e.g. "Test Room A", "student-0001"). No real names, emails,
+  IDs or production data.
+- **Timebox:** stop after 45 minutes of work or 10 test runs, whichever comes first.
+  Report wherever you have got to.
+
+## Not allowed
+- Pushing, opening or merging a PR, or changing any remote state
+- Deploying, building for release, or running anything that touches a network service
+- Adding, removing or upgrading dependencies, or editing `package.json`, `package-lock.json`,
+  `tsconfig.json` or `vite.config.ts`
+- Changing or deleting existing tests, or skipping them (`.skip`, `.only`)
+- Reformatting or refactoring unrelated code
+- Reading or using secrets, env files or credentials
+
+## Stop and report instead of guessing
+- The expected result for 121 minutes is ambiguous or contradicts itself in code, docs or tests
+  (for example, the code allows it but the README says 120 is the maximum).
+- A fix would need anything other than a small change to a single function.
+- `npm test` fails on the untouched branch before you make any changes. Record that baseline
+  and stop.
+
+## Steps
+1. Read AGENTS.md and README.md. Find where booking duration is validated and what limit applies.
+2. Run `npm test` on the clean branch and save the baseline output.
+3. Write the test. Cover 121 minutes and its neighbours (e.g. 119/120/121, or whatever boundary
+   the code defines), and assert the exact outcome: result, error code or message.
+4. Run the new test file, then the full `npm test`. Run `npx tsc --noEmit`.
+5. Commit with a message referencing #21. Commit locally only.
+
+## Return
+1. **Unified diff** of every change (`git diff main...HEAD`)
+2. **Test output:** the baseline run, plus the final full `npm test` run, unedited
+3. **PR description draft:**
+   - Title, e.g. `test: add regression test for 121-minute booking (#21)`
+   - Summary: what behaviour is now covered and why 121 matters (the boundary it sits on)
+   - Changes: files and tests added; any production fix, flagged separately with the reason
+   - How to verify: `cd week-13/app && npm test`
+   - Risks / open questions: anything ambiguous you found
+   - `Closes #21`
+   - A line stating: **"Requires human review and approval before merge. Not deployed."**
+4. **Notes:** any stop condition you hit, and anything you chose not to do
+
+A human will review the diff, push the branch, open the PR and decide on the merge.
+[code block end]
+
+Choices I made that you may want to change:
+
+* Timebox: the brief gives the agent 45 minutes or 10 test runs. I picked that because the task is small.
+* No push: the agent doesn't push the branch. You push it and open the PR. If you'd rather it opened a draft PR, change the first "Not allowed" bullet to "may push the branch and open a draft PR; must not mark it ready or merge."
+* Production code: the agent may make a minimal fix to app code, but only if the test turns up a real bug. If you want a test-only change, say "stop and report" for that case instead.
 ```
 
 ### 9.2 My background-agent task
 
 | | |
 | --- | --- |
-| Goal (the issue) | |
-| Allowed files | |
-| Allowed commands | |
-| Runtime limit | |
-| Sandbox | |
-| Forbidden | |
-| Must return | |
-| Human approval | |
-| Rollback | |
+| Goal (the issue) | #21 "Add a regression test for 121 minutes": a test that fails if 11:30 + 121 min stops being `too_long` or its message stops naming 120 and 121, and that keeps C2 (120 min) `available` |
+| Allowed files | edit only `week-13/app/src/availability.test.ts`; read `week-13/app/src/availability.ts`, `src/validation.ts`, `src/booking.ts`, `src/campusData.ts`, `README.md`, `AGENTS.md`. No production code edits: if the test shows a bug, stop and report |
+| Allowed commands | `npm ci` (lockfile only), `npm test`, `npx vitest run src/availability.test.ts`, `npx tsc --noEmit`, `git status/diff/log/checkout -b/add/commit`, and `git push origin test/issue-21-121-minutes` for that one branch only |
+| Runtime limit | 45 minutes or 10 test runs, whichever comes first; then stop and report where it got to |
+| Sandbox | a fresh clone in an isolated container, branch `test/issue-21-121-minutes` created from `week-13` (not the default branch `main`, which has no week-13/app); fictional data from campusData.ts only; no network except the npm registry for `npm ci`; no .env or credentials mounted |
+| Forbidden | secrets, tokens and .env files; production access; deployment or release builds; a direct push or merge into `main` or `week-13`; adding, removing or upgrading dependencies; editing, deleting or skipping existing tests; changing production code |
+| Must return | the pushed branch `test/issue-21-121-minutes`; `git diff week-13...HEAD`; the baseline and final `npm test` and `npx tsc --noEmit` output, unedited; a draft pull request into `week-13` with a reviewable description (Related to #21, "Requires human review and approval before merge. Not deployed.") |
+| Human approval | safarinn reads the diff and the test logs, a classmate reviewer approves the draft PR on GitHub; only then does safarinn mark it ready and merge it into week-13 |
+| Rollback | not merged: close the draft PR and delete the branch; merged: `git revert` the merge commit on week-13 through a new PR. Nothing is deployed, so there is no production rollback |
 
 ### 9.3 The merge gate
 
@@ -320,12 +440,12 @@ The answer, unedited:
 
 | | |
 | --- | --- |
-| Issue IDs | |
-| Branch | |
-| Commit IDs | |
-| Pull request | |
+| Issue IDs | #20 (the message), #21 (the regression test) |
+| Branch | fix/duration-feedback, created from week-13 at 4ccedb2 |
+| Commit IDs | e3ffcb6 (#20), 0541df4 (#21) |
+| Pull request | #23 https://github.com/safarinn/se-practice/pull/23, fix/duration-feedback into week-13 |
 | Reviewer | |
-| Test result | |
+| Test result | npm test 61 passed (59 on the baseline + 2 new); C1-C7 7/7 PASS, reason codes unchanged |
 | Final merge status | |
 
 ### 9.5 Checks I am keeping as FAIL or ERROR

@@ -6,9 +6,9 @@ including anything an AI tool produced.
 
 | Tool | Exact model / plan | Used for | Which files it touched |
 | --- | --- | --- | --- |
-| | | the change and the regression test (Parts 3–4), if an assistant wrote any of it | |
-| | | the simulated AI-agent review (Part 7) | none — a chat, read-only |
-| | | the background-agent task, with the deck's prompt (Part 8) | none — a chat |
+| Claude Code (desktop app) | Claude Opus 5.5 | the change and the regression test (Parts 3–4); app/README.md and app/.gitignore; running the tests and C1–C7, the before/after screenshots, fix.diff; drafts of the two issue texts and the PR description; filling lab-report.md from my answers | app/src/availability.ts, app/src/availability.test.ts, app/README.md, app/.gitignore, lab-report.md, evidence/before.png, evidence/after.png, evidence/fix.diff |
+| claude.ai (web chat) | Claude Opus 5.5 | the simulated AI-agent review (Part 7), sent by me | none — a chat, read-only |
+| claude.ai (web chat) | Claude Opus 5.5 | the background-agent task, with the deck's prompt (Part 8), sent by me | none — a chat |
 
 **Every line of the change and the test was read by me before I committed it:** yes / no
 <!-- Name anything you committed without reading. -->
