@@ -52,7 +52,7 @@ export function checkAvailability(input: AvailabilityInput): AvailabilityResult 
     case 'past_time':
       return { isAvailable: false, reasonCode, message: `Choose a start time later than now (${formatTime(now)}).` };
     case 'too_long':
-      return { isAvailable: false, reasonCode, message: `A booking can last at most ${MAX_DURATION_MINUTES} minutes.` };
+      return { isAvailable: false, reasonCode, message: `${end - start} minutes is too long: a booking can last at most ${MAX_DURATION_MINUTES} minutes. Choose ${MAX_DURATION_MINUTES} or less.` };
     case 'room_blocked':
       return { isAvailable: false, reasonCode, message: `${ROOM_LABEL} is blocked.` };
     case 'overlap': {
