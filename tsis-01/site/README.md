@@ -2,7 +2,7 @@
 
 Personal portfolio website: mobile videography and IT projects.
 Plain static files — HTML5, CSS3, vanilla JavaScript. No frameworks, no CDNs.
-A minimal Vite setup exists only so Bolt can publish the site; the site itself needs no build step.
+The site needs no build step: the files are uploaded as they are.
 
 ## What is inside
 
@@ -15,7 +15,6 @@ A minimal Vite setup exists only so Bolt can publish the site; the site itself n
 - `js/main.js` — mobile menu, card rendering, banner drag-scroll, image fallback
 - `lang/kk.js`, `lang/ru.js`, `lang/en.js` — all texts as one object per language
 - `img/nurali.jpg` — portrait photo (add your own file here)
-- `static/` — copies of `js/`, `lang/`, `img/` used by the Vite build (keep in sync when you edit the originals)
 
 ## Open locally
 
@@ -30,7 +29,7 @@ python3 -m http.server 8000
 
 1. In the InfinityFree control panel open your account → File Manager (or connect via FTP).
 2. Go to the `htdocs` folder of your domain.
-3. Upload all files and folders from this project (`index.html`, `works.html`, `services.html`, `css/`, `js/`, `lang/`, `img/`), keeping the folder structure. Do not upload `static/`, `dist/`, `node_modules/`, `package.json` or `vite.config.js` — they are only for Bolt publishing.
+3. Upload all files and folders from this project (`index.html`, `works.html`, `services.html`, `css/`, `js/`, `lang/`, `img/`), keeping the folder structure.
 4. Open your domain in a browser. The site is static, so no PHP or database setup is needed.
 
 ## Editing texts

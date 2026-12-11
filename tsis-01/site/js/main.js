@@ -60,6 +60,26 @@
   }
   window.__fallbackImage = fallbackImage;
 
+  /* cover for a work card: the image, or a text cover when there is none */
+  function workCover(w) {
+    if (!w.img) {
+      var box = document.createElement("div");
+      box.className = "img-fallback work-cover";
+      box.setAttribute("role", "img");
+      box.setAttribute("aria-label", tr(w.alt_key));
+      box.textContent = "\u25B6 Instagram Reel";
+      return box;
+    }
+    var img = document.createElement("img");
+    img.src = w.img;
+    img.alt = tr(w.alt_key);
+    img.loading = "lazy";
+    img.width = 640;
+    img.height = 400;
+    img.addEventListener("error", function () { fallbackImage(img); });
+    return img;
+  }
+
   /* render cards */
   function renderVideoCards() {
     var host = document.getElementById("work-banner");
@@ -75,13 +95,7 @@
         a.href = w.link;
         a.target = "_blank";
         a.rel = "noopener";
-        var img = document.createElement("img");
-        img.src = w.img;
-        img.alt = tr(w.alt_key);
-        img.loading = "lazy";
-        img.width = 640;
-        img.height = 400;
-        img.addEventListener("error", function () { fallbackImage(img); });
+        var img = workCover(w);
         var span = document.createElement("span");
         span.className = "work-title";
         span.setAttribute("data-i18n", w.key);
@@ -96,13 +110,7 @@
       data.forEach(function (w) {
         var art = document.createElement("article");
         art.className = "card work-grid-card";
-        var img = document.createElement("img");
-        img.src = w.img;
-        img.alt = tr(w.alt_key);
-        img.loading = "lazy";
-        img.width = 640;
-        img.height = 400;
-        img.addEventListener("error", function () { fallbackImage(img); });
+        var img = workCover(w);
         var body = document.createElement("div");
         body.className = "card-body";
         var h3 = document.createElement("h3");

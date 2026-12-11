@@ -598,3 +598,14 @@ h2 {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* text cover for a work card without an image */
+.work-cover {
+  aspect-ratio: 16 / 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  background: linear-gradient(135deg, #1f4d3a, #2f6f52);
+  color: #ffffff;
+}
