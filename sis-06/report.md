@@ -688,20 +688,129 @@ Probe (validate -> decide -> present):
 
 ### 6.4 The second fix
 
-**Finding:** #?
+**Finding:** #1
 
 **What I changed, and why:**
+
+`render.js` `formatTime` now wraps at 24 hours, so 1470 minutes is shown as `00:30`, not the impossible `24:30`. When an end time is past midnight, the outside_hours message adds "the next day", so Monday 23:30 for 60 minutes reads "this visit would end at 00:30 the next day." The decision itself did not change: the visit is still rejected as outside_hours. New test file `test/midnight.test.js` (formatTime at 1439, 1440, 1470; Monday 23:30 60; Monday 23:45 15).
 
 The diff (`git diff`), or `not feasible` and why:
 
 ```text
-(paste here)
+git diff -- code/render.js code/test
+(code/README.md also changed: one table row for the new test file)
+
+diff --git a/sis-06/code/render.js b/sis-06/code/render.js
+index 42a8892..f4c62b4 100644
+--- a/sis-06/code/render.js
++++ b/sis-06/code/render.js
+@@ -1,8 +1,12 @@
+ // User-facing output (report 2.3, outputs and error feedback). Text only: no innerHTML.
+ 
++const DAY_MINUTES = 24 * 60;
++
++/** Minutes -> "HH:MM" on a 24-hour clock; 1470 (past midnight) -> "00:30", never "24:30". */
+ export function formatTime(minutes) {
+-  const h = Math.floor(minutes / 60);
+-  const m = minutes % 60;
++  const t = ((minutes % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES;
++  const h = Math.floor(t / 60);
++  const m = t % 60;
+   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+ }
+ 
+@@ -22,7 +26,7 @@ export function messageFor(result) {
+       return `The clinic is closed on ${result.day}.`;
+     case 'outside_hours':
+       return `The clinic is open ${formatTime(result.open)}-${formatTime(result.close)} on ${result.day}; ` +
+-        `this visit would ${result.at} at ${formatTime(result.time)}.`;
++        `this visit would ${result.at} at ${formatTime(result.time)}${result.time >= DAY_MINUTES ? ' the next day' : ''}.`;
+     case 'schedule_unavailable':
+       return 'Opening hours are not available right now. Please call the clinic.';
+     default:
+diff --git a/sis-06/code/test/midnight.test.js b/sis-06/code/test/midnight.test.js
+new file mode 100644
+index 0000000..f18c09e
+--- /dev/null
++++ b/sis-06/code/test/midnight.test.js
+@@ -0,0 +1,29 @@
++// Review finding 1: a visit that ends past midnight must not show an impossible "24:xx" time.
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import { validateRequest } from '../validate.js';
++import { decide } from '../logic.js';
++import { present, formatTime } from '../render.js';
++
++const HOURS = JSON.parse(readFileSync(new URL('../hours.json', import.meta.url), 'utf8'));
++const run = (d, s, du) => { const v = validateRequest(d, s, du); return v.ok ? present(decide(v, HOURS)) : present(v); };
++
++test('formatTime wraps at midnight', () => {
++  assert.equal(formatTime(1470), '00:30');
++  assert.equal(formatTime(1440), '00:00');
++  assert.equal(formatTime(1439), '23:59');
++  assert.equal(formatTime(540), '09:00');
++});
++
++test('Monday 23:30, 60 -> outside_hours, ends at 00:30 the next day', () => {
++  assert.deepEqual(run('Monday', '23:30', '60'), {
++    status: 'rejected',
++    reason: 'outside_hours',
++    message: 'The clinic is open 09:00-18:00 on Monday; this visit would end at 00:30 the next day.',
++  });
++});
++
++test('Monday 23:45, 15 -> ends exactly at midnight, 00:00 the next day', () => {
++  assert.match(run('Monday', '23:45', '15').message, /end at 00:00 the next day\.$/);
++});
 ```
 
 The re-test (the real output, or the T-cases run again and their results):
 
 ```text
-(paste here)
+Before the fix (old render.js, new test/midnight.test.js):
+✖ formatTime wraps at midnight (1.22ms)
+✖ Monday 23:30, 60 -> outside_hours, ends at 00:30 the next day (1.435416ms)
+✖ Monday 23:45, 15 -> ends exactly at midnight, 00:00 the next day (0.304958ms)
+ℹ tests 3
+ℹ pass 0
+ℹ fail 3
+
+After the fix: node --test test/*.test.js
+✔ T1 normal: Wednesday 10:00, 30 -> accepted (2.401917ms)
+✔ T2 boundary: Monday 17:30, 30 ends exactly at closing -> accepted (0.116625ms)
+✔ T3 boundary: Monday 08:45, 30 starts before opening -> outside_hours (0.0795ms)
+✔ T4 boundary: Saturday 13:45, 30 ends after closing -> outside_hours (0.070041ms)
+✔ T5 invalid: Tuesday 25:00, 30 -> invalid_input (0.062208ms)
+✔ T6 invalid: Tuesday 10:00, 20 -> invalid_input (0.056875ms)
+✔ T7 normal: Sunday 11:00, 30 -> closed_day (0.061416ms)
+✔ T8 repeated: T1 twice gives the same answer and changes nothing (0.226417ms)
+✔ T9 error: Wednesday row missing -> schedule_unavailable, no decision (0.1875ms)
+✔ T10 invalid: Tuesday, empty start, 30 -> invalid_input (0.127875ms)
+✔ duration "30.0" -> bad_duration (0.966583ms)
+✔ duration "3e1" -> bad_duration (0.109834ms)
+✔ duration "0x1e" -> bad_duration (0.098583ms)
+✔ duration "0x1E" -> bad_duration (0.047959ms)
+✔ duration "-30" -> bad_duration (0.053917ms)
+✔ duration "+30" -> bad_duration (0.138166ms)
+✔ duration "30abc" -> bad_duration (0.053416ms)
+✔ duration "" -> bad_duration (0.053375ms)
+✔ duration "   " -> bad_duration (0.0635ms)
+✔ duration "15" -> accepted as a number (0.111375ms)
+✔ duration "30" -> accepted as a number (0.2455ms)
+✔ duration "45" -> accepted as a number (0.058833ms)
+✔ duration "60" -> accepted as a number (0.059042ms)
+✔ duration " 30 " -> accepted as a number (0.033ms)
+✔ duration 30 -> accepted as a number (0.031583ms)
+✔ formatTime wraps at midnight (0.540583ms)
+✔ Monday 23:30, 60 -> outside_hours, ends at 00:30 the next day (0.613625ms)
+✔ Monday 23:45, 15 -> ends exactly at midnight, 00:00 the next day (0.266333ms)
+ℹ tests 28
+ℹ pass 28
+ℹ fail 0
+
+Probe (validate -> decide -> present):
+["Monday","23:30","60"] -> {"status":"rejected","reason":"outside_hours","message":"The clinic is open 09:00-18:00 on Monday; this visit would end at 00:30 the next day."}
 ```
 
 ---
@@ -723,24 +832,26 @@ The re-test (the real output, or the T-cases run again and their results):
 
 | Area | What I inspected | Result | Evidence |
 | --- | --- | --- | --- |
-| Input / output handling | | | |
-| Injection or XSS | | | |
-| Permissions | | | |
-| Public sharing | | | |
-| Secrets | | | |
+| Input / output handling | code: code/validate.js (day list, HH:MM regex, duration); low-code: Check!B6 formula | issue | code: durations 30.0 / 3e1 / 0x1E were accepted (finding 8), fixed in 0b93e65; now rejected (code/test/duration.test.js). Time and day were already strict. Low-code: same rules in the formula |
+| Injection or XSS | code: every output path in code/render.js; low-code: what Sheets does with markup typed into a cell | ok | code: grep for innerHTML / outerHTML / insertAdjacentHTML / document.write / eval / new Function finds nothing (only the comment in render.js); renderResult uses textContent. Browser run: `<script>alert(1)</script>` as start → invalid_input, 0 script elements in #result. Sheets shows cell text as text |
+| Permissions | what the page can reach; who can edit the spreadsheet | ok | code: the page only fetches its own hours.json and sends nothing anywhere. Low-code: only my Google account owns and can edit the spreadsheet |
+| Public sharing | code: how it is served; low-code: the Share settings | ok | code: served only on localhost (python3 -m http.server), not deployed. Low-code: Share shows "Restricted" (доступ ограничен), checked by me |
+| Secrets | keys, tokens, passwords in code/ and lowcode/ | ok | grep for api key / secret / token / password / private key in code/ and lowcode/ finds nothing; no .env; the feature needs no key at all |
 
 ### 7.3 SAST, DAST and SCA
 
 | Kind | What it is, in my words | What I applied to this project | Result |
 | --- | --- | --- | --- |
-| SAST | | | |
-| DAST | | | |
-| SCA | | | |
+| SAST | | grep-based static scan of code/*.js and index.html for dangerous sinks (innerHTML, document.write, eval, new Function) and for secrets; plus reading the code in the AI review (§6) | no dangerous sink and no secret found; the review's security section also found none |
+| DAST | | hostile inputs to the running page on localhost:8000 (browser pane) and through validate → decide → present: `<script>alert(1)</script>` as start, duration -30, duration 30.0, 10000 × "1" as start, then 3e1 / 0x1e after the fix | script → invalid_input, nothing injected; -30 → invalid_input; long string → invalid_input; 30.0 was accepted before fix 8 and is invalid_input after (evidence/review-checks.txt, §6.3) |
+| SCA | | checked code/package.json for dependencies; no package-lock.json, no node_modules; the page loads no CDN scripts | zero third-party dependencies, so there is nothing for npm audit to scan: n/a, by design. Node and Python are only used to run tests and serve files locally |
 
 ### 7.4 Agent tool permissions and prompt-injection exposure
 
 <!-- At least 30 words: what the coding assistant could read, run and change, and where text a
      user types could reach a model as instructions. Write below this line -->
+
+Claude Code ran in my se-practice folder with file read and write and a shell: it could read every file there, run node, python and git, and edit files. It did not commit or push; I made every commit myself. It also drove the browser pane on localhost only. The review in §6 ran in a separate claude.ai chat with no file or shell access, so it could not change anything. Prompt-injection exposure: the feature itself sends nothing to any model, so text a patient types cannot reach an AI. The risk is in development: text inside files or pages the agent reads (for example a comment in hours.json or a web page) could try to give it instructions; that is why the agent was not allowed to commit and every change went through my own commit.
 
 ---
 
@@ -763,12 +874,12 @@ Evidence, not opinions. **Test pass count** as `N/M`, exactly as your §5 table 
 
 | Criterion | Code-based | Low-code | Evidence |
 | --- | --- | --- | --- |
-| Test pass count | | | |
-| Customization | | | |
-| Maintainability | | | |
-| Security controls | | | |
-| Portability / versioning | | | |
-| Cost | | | |
+| Test pass count | 10/10 | 10/10 | §5; code: node --test (28/28 incl. fix tests), evidence/code-t1-accepted.png, code-t9-error.png; low-code: evidence/lowcode-t1.png, lowcode-t2.png, lowcode-t3.png, lowcode-t9-error.png. Low-code T2/T3 failed on the first run ("Moday") |
+| Customization | full: any rule, message, layout; both review fixes took a few lines (§6.3, §6.4) | limited: rules fit only as one nested formula in Check!B6; no real form for patients, the sheet is the form | code/validate.js, code/render.js vs §4.2, §4.3 |
+| Maintainability | split into validate / logic / render, 28 automated tests, git diffs per change | one long formula, no automated tests, a typo in data ("Moday") went unnoticed until a manual test | code/test/*.test.js; §4.3; lowcode/Hours-before-fix.csv |
+| Security controls | strict input checks, textContent only, no deps, no secrets; my own control over every line | Google account login and Share = Restricted; input checks inside the formula; no control over the platform itself | §7.2, §7.3 |
+| Portability / versioning | plain files in git, runs on any static server; every change is a commit (596cb7d, 00dfcbb, 0b93e65) | lives in Google Drive; export to xlsx / csv loses nothing for data but the formulas are not diffable in git; version history only inside Google | git log; lowcode/demo-clinic.xlsx |
+| Cost | free: Node and Python already installed; my time 29 min with the assistant | free Google account; my time 90 min (estimate) | §8.1, §4.1 |
 
 ### 8.3 My selection
 
@@ -784,10 +895,10 @@ Evidence, not opinions. **Test pass count** as `N/M`, exactly as your §5 table 
 
 | | |
 | --- | --- |
-| Confirmed defects | |
-| Fixes | |
-| Remaining limitations | |
-| Residual security risks | |
+| Confirmed defects | code: findings 1 ("24:30" past midnight), 2 (no test at 09:00), 3 (app.js wiring untested), 5 (hours written twice), 8 (loose duration parsing). Low-code: "Moday" typo in Hours made every Monday request schedule_unavailable (T2, T3 first run) |
+| Fixes | finding 8: strict duration parsing (commit 0b93e65, tests 25/25); finding 1: midnight wrap, "00:30 the next day" (tests 28/28); low-code: "Moday" corrected, T2/T3 re-run PASS |
+| Remaining limitations | findings 2, 3, 5 not fixed; no timeout on the hours fetch (finding 4, plausible); screen-reader announcement not checked (finding 6); low-code has no automated tests and no check of day names |
+| Residual security risks | low: no deps, no secrets, nothing stored. If deployed: no Content-Security-Policy header; the spreadsheet is safe only while Share stays Restricted |
 
 ### 9.2 Release decision
 
@@ -822,25 +933,25 @@ At least **two** complete exchanges.
 
 | | |
 | --- | --- |
-| Tool and date | |
-| Exact model | |
-| Prompt (summary) | |
-| Output I used | |
-| Problems I found in it | |
-| Changes I made | |
-| Verification sources | |
+| Tool and date | Claude Code (desktop app), 11 Dec 2026 |
+| Exact model | Claude Opus 5.5 (claude-opus-5-5) |
+| Prompt (summary) | Build the code-based version of the contract in §2.3: validate / logic / render split, hours.json as data, tests T1-T10 first |
+| Output I used | code/validate.js, logic.js, render.js, app.js, index.html, test/cases.test.js |
+| Problems I found in it | the test command `node --test test/` failed on Node 25 ("Cannot find module"); the duration check used Number() and accepted 30.0 (found later as finding 8) |
+| Changes I made | test command changed to an explicit file; duration made strict in fix 8 |
+| Verification sources | node --test output, ten browser runs, screenshots in evidence/ |
 
 ### 11.2 Exchange 2
 
 | | |
 | --- | --- |
-| Tool and date | |
-| Exact model | |
-| Prompt (summary) | |
-| Output I used | |
-| Problems I found in it | |
-| Changes I made | |
-| Verification sources | |
+| Tool and date | claude.ai chat, 11 Dec 2026 |
+| Exact model | Claude Opus 5.5 |
+| Prompt (summary) | Read-only review of the seven code files in five areas (full prompt in §6.1) |
+| Output I used | findings 1, 2, 3, 5, 8, which I labelled confirmed; fixes for 8 and 1 |
+| Problems I found in it | findings 4, 6, 7 could not be reproduced, so not labelled confirmed; it said "Security: no findings", which matched my SAST grep but is not proof alone |
+| Changes I made | none to its text; I wrote the labels and chose what to fix |
+| Verification sources | evidence/review-checks.txt (probe run), the before/after test runs in §6.3 and §6.4 |
 
 ### 11.3 Checks I am keeping as FAIL or ERROR
 

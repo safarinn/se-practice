@@ -12,6 +12,7 @@ hours of a fictional clinic. Plain HTML and JavaScript modules, **no third-party
 | `hours.json` | the opening hours (data, not code) |
 | `test/cases.test.js` | T1-T10 of the report, with Node's built-in test runner |
 | `test/duration.test.js` | review finding 8: only plain-digit durations are accepted |
+| `test/midnight.test.js` | review finding 1: an end past midnight shows as 00:30 the next day, not 24:30 |
 
 ## Run
 

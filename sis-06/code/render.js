@@ -1,8 +1,12 @@
 // User-facing output (report 2.3, outputs and error feedback). Text only: no innerHTML.
 
+const DAY_MINUTES = 24 * 60;
+
+/** Minutes -> "HH:MM" on a 24-hour clock; 1470 (past midnight) -> "00:30", never "24:30". */
 export function formatTime(minutes) {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
+  const t = ((minutes % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES;
+  const h = Math.floor(t / 60);
+  const m = t % 60;
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
@@ -22,7 +26,7 @@ export function messageFor(result) {
       return `The clinic is closed on ${result.day}.`;
     case 'outside_hours':
       return `The clinic is open ${formatTime(result.open)}-${formatTime(result.close)} on ${result.day}; ` +
-        `this visit would ${result.at} at ${formatTime(result.time)}.`;
+        `this visit would ${result.at} at ${formatTime(result.time)}${result.time >= DAY_MINUTES ? ' the next day' : ''}.`;
     case 'schedule_unavailable':
       return 'Opening hours are not available right now. Please call the clinic.';
     default:
