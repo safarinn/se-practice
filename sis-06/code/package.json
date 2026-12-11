@@ -2,5 +2,5 @@
   "name": "demo-clinic-appointment-check",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test test/cases.test.js" }
+  "scripts": { "test": "node --test test/*.test.js" }
 }

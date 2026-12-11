@@ -11,6 +11,7 @@ hours of a fictional clinic. Plain HTML and JavaScript modules, **no third-party
 | `app.js` | wiring: reads the form, loads `hours.json`, calls the three parts |
 | `hours.json` | the opening hours (data, not code) |
 | `test/cases.test.js` | T1-T10 of the report, with Node's built-in test runner |
+| `test/duration.test.js` | review finding 8: only plain-digit durations are accepted |
 
 ## Run
 
@@ -28,7 +29,7 @@ The page must be served over http: browsers block `fetch('hours.json')` from a `
 Requires Node.js 18 or newer. From this folder:
 
 ```bash
-node --test test/cases.test.js
+node --test test/*.test.js
 ```
 
 To see the error case (T9) in the browser, remove the `Wednesday` row from `hours.json`,

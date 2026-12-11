@@ -2,6 +2,7 @@
 export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const DURATIONS = [15, 30, 45, 60];
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const DURATION_RE = /^\d{1,3}$/; // plain digits only: no 30.0, 3e1, 0x1E, -30
 
 /** "HH:MM" -> minutes after midnight, or null when the text is not a valid time. */
 export function parseTime(text) {
@@ -18,7 +19,9 @@ export function validateRequest(day, startText, durationText) {
   if (!DAYS.includes(day)) return { ok: false, problem: 'bad_day' };
   const start = parseTime(startText);
   if (start === null) return { ok: false, problem: 'bad_time' };
-  const duration = Number(durationText);
+  const durationRaw = String(durationText ?? '').trim();
+  if (!DURATION_RE.test(durationRaw)) return { ok: false, problem: 'bad_duration' };
+  const duration = Number(durationRaw);
   if (!DURATIONS.includes(duration)) return { ok: false, problem: 'bad_duration' };
   return { ok: true, day, start, duration };
 }

@@ -560,28 +560,130 @@ evidence names a file in `code/` or a test case (T1…).
 
 | # | Finding (short) | Area | What I opened or ran | Label | Evidence or why not |
 | --- | --- | --- | --- | --- | --- |
-| 1 | | | | | |
-| 2 | | | | | |
-| 3 | | | | | |
-| 4 | | | | | |
-| 5 | | | | | |
+| 1 | Times past midnight show as "24:30" | correctness | ran Monday, 23:30, 60 through validate → decide → present (evidence/review-checks.txt) | confirmed | Monday 23:30 60 gives "end at 24:30"; code/render.js formatTime does not wrap past 1440 minutes |
+| 2 | No test for a visit that starts exactly at opening | testing | searched code/test/cases.test.js for 09:00; ran Monday, 09:00, 30 | confirmed | no test for 09:00, only 17:30 (T2) and 08:45 (T3); the run itself gives accepted |
+| 3 | app.js wiring and the fetch-failure path are never tested | testing | imported code/app.js in Node (evidence/review-checks.txt) | confirmed | importing code/app.js fails with "document is not defined", so the tests copy the wiring into their own run() |
+| 5 | Opening hours are written twice | maintainability | opened code/index.html line 35 and code/hours.json | confirmed | index.html line 35 has the hours typed by hand, separate from hours.json |
+| 8 | Duration parsing is looser than time parsing | correctness | ran 3e1, 0x1e, 30.0 through code/validate.js (evidence/review-checks.txt) | confirmed | code/validate.js: 3e1, 0x1e and 30.0 gave accepted; the new duration test failed 5 times on the old code |
 
 ### 6.3 The first fix
 
-**Finding:** #?
+**Finding:** #8
 
 **What I changed, and why:**
+
+`validate.js` now checks the duration text against `^\d{1,3}$` (after trim) before turning it into a number, so `30.0`, `3e1`, `0x1E`, `+30` and `-30` are rejected with invalid_input like any other bad duration. Before, `Number()` turned all of them into 30 and the visit was accepted, while the start time had a strict HH:MM check. Now both inputs are equally strict. New test file `test/duration.test.js`; the test script runs `test/*.test.js`.
 
 The diff (`git diff`), or `not feasible` and why:
 
 ```text
-(paste here)
+git diff -- code/validate.js code/package.json code/test
+(code/README.md also changed: the test command and one table row; left out here because it contains a code fence)
+
+diff --git a/sis-06/code/package.json b/sis-06/code/package.json
+index 9998353..fa17674 100644
+--- a/sis-06/code/package.json
++++ b/sis-06/code/package.json
+@@ -2,5 +2,5 @@
+   "name": "demo-clinic-appointment-check",
+   "private": true,
+   "type": "module",
+-  "scripts": { "test": "node --test test/cases.test.js" }
++  "scripts": { "test": "node --test test/*.test.js" }
+ }
+diff --git a/sis-06/code/test/duration.test.js b/sis-06/code/test/duration.test.js
+new file mode 100644
+index 0000000..e0bbd96
+--- /dev/null
++++ b/sis-06/code/test/duration.test.js
+@@ -0,0 +1,16 @@
++// Review finding 8: the duration must be plain digits, as strict as the HH:MM check.
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { validateRequest } from '../validate.js';
++
++for (const bad of ['30.0', '3e1', '0x1e', '0x1E', '-30', '+30', '30abc', '', '   ']) {
++  test(`duration "${bad}" -> bad_duration`, () => {
++    assert.deepEqual(validateRequest('Tuesday', '10:00', bad), { ok: false, problem: 'bad_duration' });
++  });
++}
++
++for (const good of ['15', '30', '45', '60', ' 30 ', 30]) {
++  test(`duration ${JSON.stringify(good)} -> accepted as a number`, () => {
++    assert.equal(validateRequest('Tuesday', '10:00', good).duration, Number(String(good).trim()));
++  });
++}
+diff --git a/sis-06/code/validate.js b/sis-06/code/validate.js
+index f79c7ce..f56560e 100644
+--- a/sis-06/code/validate.js
++++ b/sis-06/code/validate.js
+@@ -2,6 +2,7 @@
+ export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+ export const DURATIONS = [15, 30, 45, 60];
+ const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
++const DURATION_RE = /^\d{1,3}$/; // plain digits only: no 30.0, 3e1, 0x1E, -30
+ 
+ /** "HH:MM" -> minutes after midnight, or null when the text is not a valid time. */
+ export function parseTime(text) {
+@@ -18,7 +19,9 @@ export function validateRequest(day, startText, durationText) {
+   if (!DAYS.includes(day)) return { ok: false, problem: 'bad_day' };
+   const start = parseTime(startText);
+   if (start === null) return { ok: false, problem: 'bad_time' };
+-  const duration = Number(durationText);
++  const durationRaw = String(durationText ?? '').trim();
++  if (!DURATION_RE.test(durationRaw)) return { ok: false, problem: 'bad_duration' };
++  const duration = Number(durationRaw);
+   if (!DURATIONS.includes(duration)) return { ok: false, problem: 'bad_duration' };
+   return { ok: true, day, start, duration };
+ }
 ```
 
 The re-test (the real output, or the T-cases run again and their results):
 
 ```text
-(paste here)
+Before the fix (old validate.js, new test/duration.test.js):
+✖ duration "30.0" -> bad_duration
+✖ duration "3e1" -> bad_duration
+✖ duration "0x1e" -> bad_duration
+✖ duration "0x1E" -> bad_duration
+✖ duration "+30" -> bad_duration
+ℹ tests 15  ℹ pass 10  ℹ fail 5
+
+After the fix: node --test test/*.test.js
+✔ T1 normal: Wednesday 10:00, 30 -> accepted (1.438667ms)
+✔ T2 boundary: Monday 17:30, 30 ends exactly at closing -> accepted (0.100167ms)
+✔ T3 boundary: Monday 08:45, 30 starts before opening -> outside_hours (0.084625ms)
+✔ T4 boundary: Saturday 13:45, 30 ends after closing -> outside_hours (0.062292ms)
+✔ T5 invalid: Tuesday 25:00, 30 -> invalid_input (0.063583ms)
+✔ T6 invalid: Tuesday 10:00, 20 -> invalid_input (0.060959ms)
+✔ T7 normal: Sunday 11:00, 30 -> closed_day (0.0595ms)
+✔ T8 repeated: T1 twice gives the same answer and changes nothing (0.09975ms)
+✔ T9 error: Wednesday row missing -> schedule_unavailable, no decision (0.076583ms)
+✔ T10 invalid: Tuesday, empty start, 30 -> invalid_input (0.10775ms)
+✔ duration "30.0" -> bad_duration (0.792458ms)
+✔ duration "3e1" -> bad_duration (0.134333ms)
+✔ duration "0x1e" -> bad_duration (0.051ms)
+✔ duration "0x1E" -> bad_duration (0.04575ms)
+✔ duration "-30" -> bad_duration (0.05425ms)
+✔ duration "+30" -> bad_duration (0.046041ms)
+✔ duration "30abc" -> bad_duration (0.044333ms)
+✔ duration "" -> bad_duration (0.052875ms)
+✔ duration "   " -> bad_duration (0.065625ms)
+✔ duration "15" -> accepted as a number (0.115208ms)
+✔ duration "30" -> accepted as a number (0.047584ms)
+✔ duration "45" -> accepted as a number (0.037708ms)
+✔ duration "60" -> accepted as a number (0.059333ms)
+✔ duration " 30 " -> accepted as a number (0.032083ms)
+✔ duration 30 -> accepted as a number (0.027708ms)
+ℹ tests 25
+ℹ pass 25
+ℹ fail 0
+
+Probe (validate -> decide -> present):
+["Tuesday","10:00","3e1"] -> {"status":"rejected","reason":"invalid_input","message":"Choose 15, 30, 45 or 60 minutes."}
+["Tuesday","10:00","0x1e"] -> {"status":"rejected","reason":"invalid_input","message":"Choose 15, 30, 45 or 60 minutes."}
+["Tuesday","10:00","30.0"] -> {"status":"rejected","reason":"invalid_input","message":"Choose 15, 30, 45 or 60 minutes."}
+["Tuesday","10:00"," 30 "] -> {"status":"accepted","reason":"accepted","message":"Your visit fits: Tuesday 10:00-10:30."}
 ```
 
 ### 6.4 The second fix
