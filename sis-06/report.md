@@ -200,16 +200,356 @@ How you made sure the assistant made no automatic changes, and what it was given
 
 <!-- Write below this line -->
 
+The review ran in a new claude.ai chat (Claude Opus 5.5), not in Claude Code, so the assistant had no file or shell access at all: it only saw the code pasted as text. The prompt says the review is read-only and that it may not modify files or output corrected files. After the review `git status` showed no change in `code/`. Given: the feature description and the seven files validate.js, logic.js, render.js, app.js, index.html, hours.json, test/cases.test.js, pasted in full.
+
 What you sent, exactly:
 
 ```text
-(paste here)
+You are reviewing code. This is a READ-ONLY review: you may not modify files, you may not rewrite the code, and you must not output a corrected version of any file. Only report findings.
+
+Context: a small web feature for a fictional clinic ("Demo Family Clinic"). The user picks a day, a start time HH:MM and a duration (15, 30, 45 or 60 minutes); the page answers accepted / rejected / error with a reason (accepted, invalid_input, closed_day, outside_hours, schedule_unavailable) and a message. Opening hours come from hours.json (Mon-Fri 09:00-18:00, Sat 10:00-14:00, Sun closed). Plain JavaScript ES modules, no dependencies, tests with node:test.
+
+Review it in these five areas: correctness, security, maintainability, testing, failure handling.
+
+For each finding give: a number, the area, the file and line or function, what is wrong, a concrete input or situation that shows it, and how sure you are. Give at least 5 findings. Do not invent problems: if an area looks fine, say so.
+
+Files:
+
+===== validate.js =====
+// Input validation (report 2.3, rule 1). Pure: no DOM, no network.
+export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+export const DURATIONS = [15, 30, 45, 60];
+const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+/** "HH:MM" -> minutes after midnight, or null when the text is not a valid time. */
+export function parseTime(text) {
+  const m = TIME_RE.exec(String(text ?? '').trim());
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+/**
+ * Checks the three inputs of the contract.
+ * Returns { ok: true, day, start, duration } with start in minutes,
+ * or { ok: false, problem } where problem is 'bad_day', 'bad_time' or 'bad_duration'.
+ */
+export function validateRequest(day, startText, durationText) {
+  if (!DAYS.includes(day)) return { ok: false, problem: 'bad_day' };
+  const start = parseTime(startText);
+  if (start === null) return { ok: false, problem: 'bad_time' };
+  const duration = Number(durationText);
+  if (!DURATIONS.includes(duration)) return { ok: false, problem: 'bad_duration' };
+  return { ok: true, day, start, duration };
+}
+
+===== logic.js =====
+// Core logic (report 2.3, rules 2-5). Pure: it never changes `hours` and stores nothing.
+import { parseTime } from './validate.js';
+
+/** The opening hours of one day, or null when the table has no valid row for it (rule 2). */
+export function hoursFor(hours, day) {
+  const row = hours && typeof hours === 'object' ? hours[day] : undefined;
+  if (!row || typeof row !== 'object') return null;
+  if (row.closed === true) return { closed: true };
+  const open = parseTime(row.open);
+  const close = parseTime(row.close);
+  if (open === null || close === null || open >= close) return null;
+  return { closed: false, open, close };
+}
+
+/**
+ * Decides one valid request. `request` is the ok result of validateRequest.
+ * Returns { status, reason, ...details } for render.js to turn into a message.
+ */
+export function decide(request, hours) {
+  const day = hoursFor(hours, request.day);
+  const end = request.start + request.duration;
+  if (day === null) return { status: 'error', reason: 'schedule_unavailable', day: request.day };
+  if (day.closed) return { status: 'rejected', reason: 'closed_day', day: request.day };
+  if (request.start < day.open) {
+    return { status: 'rejected', reason: 'outside_hours', day: request.day, open: day.open, close: day.close, at: 'start', time: request.start };
+  }
+  if (end > day.close) {
+    return { status: 'rejected', reason: 'outside_hours', day: request.day, open: day.open, close: day.close, at: 'end', time: end };
+  }
+  return { status: 'accepted', reason: 'accepted', day: request.day, start: request.start, end };
+}
+
+===== render.js =====
+// User-facing output (report 2.3, outputs and error feedback). Text only: no innerHTML.
+
+export function formatTime(minutes) {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+const INVALID = {
+  bad_day: 'Choose a day of the week.',
+  bad_time: 'Enter the time as HH:MM, for example 09:30.',
+  bad_duration: 'Choose 15, 30, 45 or 60 minutes.',
+};
+
+/** The one sentence the patient sees, for a validation problem or a decision. */
+export function messageFor(result) {
+  if (result.problem) return INVALID[result.problem];
+  switch (result.reason) {
+    case 'accepted':
+      return `Your visit fits: ${result.day} ${formatTime(result.start)}-${formatTime(result.end)}.`;
+    case 'closed_day':
+      return `The clinic is closed on ${result.day}.`;
+    case 'outside_hours':
+      return `The clinic is open ${formatTime(result.open)}-${formatTime(result.close)} on ${result.day}; ` +
+        `this visit would ${result.at} at ${formatTime(result.time)}.`;
+    case 'schedule_unavailable':
+      return 'Opening hours are not available right now. Please call the clinic.';
+    default:
+      return 'Something went wrong. Please call the clinic.';
+  }
+}
+
+/** Builds the full view model: status, reason code and message. */
+export function present(result) {
+  if (result.problem) return { status: 'rejected', reason: 'invalid_input', message: messageFor(result) };
+  return { status: result.status, reason: result.reason, message: messageFor(result) };
+}
+
+/** Writes the view model into the result panel with textContent only. */
+export function renderResult(panel, view) {
+  panel.hidden = false;
+  panel.dataset.status = view.status;
+  panel.querySelector('[data-field=status]').textContent = view.status;
+  panel.querySelector('[data-field=reason]').textContent = view.reason;
+  panel.querySelector('[data-field=message]').textContent = view.message;
+}
+
+===== app.js =====
+// Wiring: reads the form, loads hours.json, then validate -> decide -> render.
+import { validateRequest } from './validate.js';
+import { decide } from './logic.js';
+import { present, renderResult } from './render.js';
+
+async function loadHours() {
+  try {
+    const res = await fetch('hours.json', { cache: 'no-store' });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null; // network error or malformed JSON: handled as schedule_unavailable
+  }
+}
+
+export function check(form, hours) {
+  const data = new FormData(form);
+  const valid = validateRequest(data.get('day'), data.get('start'), data.get('duration'));
+  if (!valid.ok) return present(valid);
+  return present(decide(valid, hours));
+}
+
+const form = document.querySelector('#request');
+const panel = document.querySelector('#result');
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  const hours = await loadHours();
+  renderResult(panel, check(form, hours));
+});
+
+===== index.html =====
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo Family Clinic - appointment check</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Demo Family Clinic</h1>
+    <p class="note">Fictional clinic. Check whether a visit fits the opening hours. Nothing is booked or stored.</p>
+    <form id="request" novalidate>
+      <label>Day
+        <select name="day">
+          <option>Monday</option><option>Tuesday</option><option selected>Wednesday</option>
+          <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+        </select>
+      </label>
+      <label>Start (HH:MM)
+        <input name="start" type="text" value="10:00" autocomplete="off">
+      </label>
+      <label>Duration (minutes: 15, 30, 45 or 60)
+        <input name="duration" type="number" value="30">
+      </label>
+      <button type="submit">Check request</button>
+    </form>
+    <section id="result" hidden aria-live="polite">
+      <p class="message" data-field="message"></p>
+      <dl>
+        <dt>status</dt><dd data-field="status"></dd>
+        <dt>reason</dt><dd data-field="reason"></dd>
+      </dl>
+    </section>
+    <p class="note">Opening hours: Monday-Friday 09:00-18:00, Saturday 10:00-14:00, Sunday closed.</p>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
+
+===== hours.json =====
+{
+  "Monday":    { "open": "09:00", "close": "18:00" },
+  "Tuesday":   { "open": "09:00", "close": "18:00" },
+  "Wednesday": { "open": "09:00", "close": "18:00" },
+  "Thursday":  { "open": "09:00", "close": "18:00" },
+  "Friday":    { "open": "09:00", "close": "18:00" },
+  "Saturday":  { "open": "10:00", "close": "14:00" },
+  "Sunday":    { "closed": true }
+}
+
+===== test/cases.test.js =====
+// T1-T10 of report section 5, run on the pure parts (validate -> decide -> present).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { validateRequest } from '../validate.js';
+import { decide } from '../logic.js';
+import { present } from '../render.js';
+
+const HOURS = JSON.parse(readFileSync(new URL('../hours.json', import.meta.url), 'utf8'));
+
+function run(day, start, duration, hours = HOURS) {
+  const valid = validateRequest(day, start, duration);
+  return valid.ok ? present(decide(valid, hours)) : present(valid);
+}
+
+test('T1 normal: Wednesday 10:00, 30 -> accepted', () => {
+  assert.deepEqual(run('Wednesday', '10:00', '30'),
+    { status: 'accepted', reason: 'accepted', message: 'Your visit fits: Wednesday 10:00-10:30.' });
+});
+
+test('T2 boundary: Monday 17:30, 30 ends exactly at closing -> accepted', () => {
+  assert.deepEqual(run('Monday', '17:30', '30'),
+    { status: 'accepted', reason: 'accepted', message: 'Your visit fits: Monday 17:30-18:00.' });
+});
+
+test('T3 boundary: Monday 08:45, 30 starts before opening -> outside_hours', () => {
+  assert.deepEqual(run('Monday', '08:45', '30'), {
+    status: 'rejected', reason: 'outside_hours',
+    message: 'The clinic is open 09:00-18:00 on Monday; this visit would start at 08:45.',
+  });
+});
+
+test('T4 boundary: Saturday 13:45, 30 ends after closing -> outside_hours', () => {
+  assert.deepEqual(run('Saturday', '13:45', '30'), {
+    status: 'rejected', reason: 'outside_hours',
+    message: 'The clinic is open 10:00-14:00 on Saturday; this visit would end at 14:15.',
+  });
+});
+
+test('T5 invalid: Tuesday 25:00, 30 -> invalid_input', () => {
+  assert.deepEqual(run('Tuesday', '25:00', '30'),
+    { status: 'rejected', reason: 'invalid_input', message: 'Enter the time as HH:MM, for example 09:30.' });
+});
+
+test('T6 invalid: Tuesday 10:00, 20 -> invalid_input', () => {
+  assert.deepEqual(run('Tuesday', '10:00', '20'),
+    { status: 'rejected', reason: 'invalid_input', message: 'Choose 15, 30, 45 or 60 minutes.' });
+});
+
+test('T7 normal: Sunday 11:00, 30 -> closed_day', () => {
+  assert.deepEqual(run('Sunday', '11:00', '30'),
+    { status: 'rejected', reason: 'closed_day', message: 'The clinic is closed on Sunday.' });
+});
+
+test('T8 repeated: T1 twice gives the same answer and changes nothing', () => {
+  const before = JSON.stringify(HOURS);
+  const first = run('Wednesday', '10:00', '30');
+  const second = run('Wednesday', '10:00', '30');
+  assert.deepEqual(second, first);
+  assert.equal(JSON.stringify(HOURS), before);
+});
+
+test('T9 error: Wednesday row missing -> schedule_unavailable, no decision', () => {
+  const { Wednesday, ...withoutWednesday } = HOURS;
+  assert.deepEqual(run('Wednesday', '10:00', '30', withoutWednesday), {
+    status: 'error', reason: 'schedule_unavailable',
+    message: 'Opening hours are not available right now. Please call the clinic.',
+  });
+});
+
+test('T10 invalid: Tuesday, empty start, 30 -> invalid_input', () => {
+  assert.deepEqual(run('Tuesday', '', '30'),
+    { status: 'rejected', reason: 'invalid_input', message: 'Enter the time as HH:MM, for example 09:30.' });
+});
 ```
 
 The answer, pasted unedited:
 
 ```text
-(paste here)
+I read every file and traced the inputs by hand. I didn't run anything or change any file. Line numbers count from the top of each file.
+1. Correctness: times after midnight show as "24:xx"
+
+* Where: `logic.js` `decide()`, line 21 (`end = start + duration`), and `render.js` `formatTime()`, lines 3–7.
+* Problem: `end` can go past 1440 minutes. `formatTime` doesn't wrap the hour, so the patient sees an impossible time.
+* Example: Monday, 23:30, 60. The end is 1470 minutes, which is past closing, so the page says "…this visit would end at 24:30."
+* Confidence: High. The trace is plain arithmetic.
+
+2. Testing: no test for a visit that starts exactly at opening time
+
+* Where: `test/cases.test.js`, and `logic.js` line 24 (`request.start < day.open`).
+* Problem: T2 tests a visit that ends exactly at closing, but nothing tests one that starts exactly at opening. If `<` were changed to `<=`, every test would still pass: T3 uses 08:45 and T1 uses 10:00.
+* Example: Monday, 09:00, 30 should be accepted. No test checks it.
+* Confidence: High.
+
+3. Testing: the real wiring and the real failure path are never tested
+
+* Where: `app.js` lines 16–21 and 23–29; `run()` in the test file, line 11.
+* Problem: `check()` is exported, but importing `app.js` in Node runs `document.querySelector` at the top level and throws. So the test file copies the wiring into its own `run()`. If `check()` and `run()` ever differ, the tests won't notice. The path `loadHours()` takes when the fetch fails (`hours = null`) is also never tested. T9 only tests a missing row. Nothing tests `hoursFor` on malformed rows (`open >= close`, `closed: "true"`, a non-object row), `bad_day`, or `renderResult`.
+* Example: If someone edits `check()` to skip validation, all 10 tests still pass.
+* Confidence: High.
+
+4. Failure handling: the hours request has no timeout or loading state
+
+* Where: `app.js` `loadHours()`, line 8, and the submit handler, lines 25–29.
+* Problem: `fetch` has no `AbortController` or timeout, and nothing shows that a check is running. If the server accepts the connection but never answers, the page shows nothing until the browser gives up, which can take minutes. The button stays enabled, so each extra click starts another request.
+* Example: `hours.json` hangs. The patient clicks Check request 3 times, sees no reaction, and gets no "please call the clinic" message.
+* Confidence: Medium-high. The browser does time out eventually, but very slowly.
+
+5. Maintainability: the same facts are copied into several files
+
+* Where: `index.html` line 35 (the opening-hours note) and line 24 (the duration label); `validate.js` `DURATIONS`; `render.js` `INVALID.bad_duration`; the day names in `DAYS`, the `<option>`s and the `hours.json` keys.
+* Problem: The opening hours are written by hand in the page and also stored in `hours.json`. The allowed durations appear 3 times. If one copy changes and the others don't, the page contradicts itself.
+* Example: Saturday in `hours.json` changes to 10:00–13:00. The page still says "Saturday 10:00-14:00" and then rejects a 13:30 visit.
+* Confidence: High.
+
+6. Correctness/accessibility: the screen reader may not announce the result
+
+* Where: `index.html` line 28 (`<section id="result" hidden aria-live="polite">`) and `renderResult`.
+* Problem: The live region starts out `hidden`, and its content is filled in during the same step that shows it. Several screen readers don't announce changes in a live region that has just appeared. Also, if a second check gives the same message, `textContent` doesn't change, so nothing is announced.
+* Example: The first submit with a screen reader may be silent, and so may a repeat of the same request.
+* Confidence: Medium. This depends on the browser and screen reader.
+
+7. Failure handling: errors in the handler fail silently
+
+* Where: `app.js` lines 25–29, and `renderResult` in `render.js`.
+* Problem: Nothing catches errors in the async handler. If the markup changes and a `[data-field=…]` element is missing, `querySelector` returns null. The code then throws an unhandled rejection, and the patient sees nothing at all.
+* Example: Someone renames `data-field="reason"` in the HTML, and every submit silently does nothing.
+* Confidence: Medium that it can happen. It's a low-severity risk with the current markup.
+
+8. Correctness (minor): duration parsing is looser than time parsing
+
+* Where: `validate.js` `validateRequest()`, line 21 (`Number(durationText)`).
+* Problem: The start time must match a strict pattern, but `Number()` accepts `" 30 "`, `"30.0"`, `"3e1"` and `"0x1e"`. These all count as 30. `"3e1"` is a valid value for `type="number"`, so a browser can send it.
+* Example: Duration `3e1` is accepted as a 30-minute visit.
+* Confidence: High about the behaviour. The impact is low because the result is still correct.
+
+9. Maintainability (minor): some limits are hard-coded
+
+* Where: `logic.js` lines 25 and 28 (`at: 'start' | 'end'`) and `render.js` line 25.
+* Problem: The logic code returns English verbs that the renderer pastes straight into a sentence, so the logic and the wording depend on each other. Also, the `HH:MM` pattern can't express a `"24:00"` closing time, and `open >= close` rejects hours that cross midnight. A clinic that closes at midnight can't be described in `hours.json`. Instead it would show `schedule_unavailable`.
+* Confidence: High. This is a design limit rather than a current bug.
+
+Security: no findings. All output goes through `textContent`, and the day is checked against a fixed list before it reaches any message. `hours.json` is a static file from the same server, and the page stores and sends nothing about the patient. If this is ever deployed, a Content-Security-Policy header would be good practice, but its absence isn't a defect here.
+Areas that look fine: The validation rejects bad input cleanly, including null form values and `25:00`. `hoursFor` doesn't trust the row's shape. A 404 or broken JSON correctly leads to `schedule_unavailable`. The functions in `logic.js` are genuinely pure, as the comments claim.
 ```
 
 ### 6.2 The findings, investigated
