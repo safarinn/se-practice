@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nurali Muratov</title>
+  <meta name="description" content="Portfolio of Nurali Muratov">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" data-i18n="brand">Nurali Muratov</a>
+      <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+        <ul>
+          <li><a href="index.html" data-nav="home" data-i18n="nav_home">Home</a></li>
+          <li><a href="works.html" data-nav="works" data-i18n="nav_works">Works</a></li>
+          <li><a href="services.html" data-nav="services" data-i18n="nav_services">Services &amp; contact</a></li>
+        </ul>
+        <div class="lang-switch nav-langs" role="group" aria-label="Language">
+          <button type="button" data-lang="kk">KZ</button>
+          <button type="button" data-lang="ru">RU</button>
+          <button type="button" data-lang="en">EN</button>
+        </div>
+      </nav>
+      <button class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="site-nav">
+        <span class="menu-toggle-bar"></span>
+        <span class="menu-toggle-bar"></span>
+        <span class="menu-toggle-bar"></span>
+        <span class="sr-only" data-i18n="menu_open">Menu</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-text">
+          <p class="hero-kicker" data-i18n="hero_kicker">Information Systems student &amp; mobile videographer, Almaty</p>
+          <h1 data-i18n="hero_title">Nurali Muratov</h1>
+          <p class="lead" data-i18n="hero_lead">3rd-year Information Systems student at KBTU. I shoot creative commercial videos on iPhone and build web and iOS projects. My goal is to become an iOS developer at a top fintech company.</p>
+          <div class="btn-row">
+            <a class="btn btn-primary" href="https://t.me/nrmrqa" target="_blank" rel="noopener" data-i18n="hero_cta">Write in Telegram</a>
+            <a class="btn btn-ghost" href="works.html" data-i18n="hero_cta2">See my works</a>
+          </div>
+        </div>
+        <div class="hero-photo">
+          <img src="img/nurali.jpg" alt="" data-i18n-alt="hero_photo_alt" loading="eager" width="640" height="800" id="portrait">
+          <noscript><div class="img-fallback">Portrait of Nurali Muratov</div></noscript>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="works-banner" aria-labelledby="works-title">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="works-title" data-i18n="banner_title">Video works</h2>
+          <a class="link-arrow" href="works.html" data-i18n="banner_more">All works</a>
+        </div>
+        <div role="region" class="banner-scroller" id="work-banner" tabindex="0" aria-label="Video works"></div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="achievements" aria-labelledby="ach-title">
+      <div class="container">
+        <h2 id="ach-title" data-i18n="ach_title">Achievements</h2>
+        <div class="grid grid-3">
+          <article class="card">
+            <div class="card-icon">&#127942;</div>
+            <h3 data-i18n="ach_1_t">School mathematics olympiads</h3>
+            <p data-i18n="ach_1_d">1st places at Altyn Tulek, subject olympiads and the Presidential olympiad.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">&#127909;</div>
+            <h3 data-i18n="ach_2_t">Media and marketing</h3>
+            <p data-i18n="ach_2_d">5 years in media, 2+ years in marketing. Creative commercial videos on iPhone and Instagram promotion.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">&#128187;</div>
+            <h3 data-i18n="ach_3_t">IT projects</h3>
+            <p data-i18n="ach_3_d">iOS apps published in App Hero, plus web projects: tgbot, qoyma-erp, shanyraq.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="about" aria-labelledby="about-title">
+      <div class="container">
+        <h2 id="about-title" data-i18n="about_title">About me</h2>
+        <div class="about-cols">
+          <div>
+            <p data-i18n="about_p1">I am Nurali Muratov, a 3rd-year Information Systems student at the Kazakh-British Technical University in Almaty. I finished Lyceum No. 24 in Taldykorgan.</p>
+            <p data-i18n="about_p2">Alongside my studies I work as a mobile videographer: I shoot creative commercial videos on iPhone for restaurants, clinics, events, concerts and a school, and I manage Instagram promotion for my clients. Now I am learning AI-assisted video editing.</p>
+            <p data-i18n="about_p3">I program in C++, Python, Java, Django and Swift, and I build iOS apps and web projects. My goal is to become an iOS developer at a top fintech company.</p>
+          </div>
+          <aside class="side-card" aria-labelledby="edu-title">
+            <h3 id="edu-title" data-i18n="edu_title">Education</h3>
+            <ul class="timeline">
+              <li>
+                <strong data-i18n="edu_1_t">KBTU, Almaty</strong>
+                <span data-i18n="edu_1_d">Information Systems, 3rd year</span>
+              </li>
+              <li>
+                <strong data-i18n="edu_2_t">Lyceum No. 24, Taldykorgan</strong>
+                <span data-i18n="edu_2_d">Mathematics olympiads: 1st places</span>
+              </li>
+            </ul>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-note" data-i18n="footer_note">No phone number, address or ID is published on this site.</p>
+      <div class="footer-links">
+        <a href="https://t.me/nrmrqa" target="_blank" rel="noopener" data-i18n="footer_tg">Telegram</a>
+        <a href="https://github.com/safarinn" target="_blank" rel="noopener" data-i18n="footer_gh">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="lang/kk.js"></script>
+  <script src="lang/ru.js"></script>
+  <script src="lang/en.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/works.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

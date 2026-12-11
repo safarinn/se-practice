@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Works - Nurali Muratov</title>
+  <meta name="description" content="Video works and IT projects of Nurali Muratov">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" data-i18n="brand">Nurali Muratov</a>
+      <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+        <ul>
+          <li><a href="index.html" data-nav="home" data-i18n="nav_home">Home</a></li>
+          <li><a href="works.html" data-nav="works" data-i18n="nav_works">Works</a></li>
+          <li><a href="services.html" data-nav="services" data-i18n="nav_services">Services &amp; contact</a></li>
+        </ul>
+        <div class="lang-switch nav-langs" role="group" aria-label="Language">
+          <button type="button" data-lang="kk">KZ</button>
+          <button type="button" data-lang="ru">RU</button>
+          <button type="button" data-lang="en">EN</button>
+        </div>
+      </nav>
+      <button class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="site-nav">
+        <span class="menu-toggle-bar"></span>
+        <span class="menu-toggle-bar"></span>
+        <span class="menu-toggle-bar"></span>
+        <span class="sr-only" data-i18n="menu_open">Menu</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="container">
+        <h1 data-i18n="works_title">Works</h1>
+        <p class="lead" data-i18n="works_lead">Video works and IT projects.</p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="works-v-title">
+      <div class="container">
+        <h2 id="works-v-title" data-i18n="vworks_title">Video works</h2>
+        <p class="section-sub" data-i18n="vworks_sub">Creative commercial videos shot on iPhone. Links will be replaced with the final ones.</p>
+        <div class="grid grid-3" id="video-works"></div>
+      </div>
+    </section>
+
+    <section class="section section-alt" aria-labelledby="works-it-title">
+      <div class="container">
+        <h2 id="works-it-title" data-i18n="itworks_title">IT projects</h2>
+        <div class="grid grid-2" id="it-projects"></div>
+        <div class="skills-block">
+          <h3 data-i18n="skills_title">Skills</h3>
+          <ul class="tags">
+            <li>C++</li>
+            <li>Python</li>
+            <li>Java</li>
+            <li>Django</li>
+            <li>Swift</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-note" data-i18n="footer_note">No phone number, address or ID is published on this site.</p>
+      <div class="footer-links">
+        <a href="https://t.me/nrmrqa" target="_blank" rel="noopener" data-i18n="footer_tg">Telegram</a>
+        <a href="https://github.com/safarinn" target="_blank" rel="noopener" data-i18n="footer_gh">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="lang/kk.js"></script>
+  <script src="lang/ru.js"></script>
+  <script src="lang/en.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/works.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

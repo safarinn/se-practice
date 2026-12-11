@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Services &amp; contact - Nurali Muratov</title>
+  <meta name="description" content="Services and contacts of Nurali Muratov">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" data-i18n="brand">Nurali Muratov</a>
+      <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+        <ul>
+          <li><a href="index.html" data-nav="home" data-i18n="nav_home">Home</a></li>
+          <li><a href="works.html" data-nav="works" data-i18n="nav_works">Works</a></li>
+          <li><a href="services.html" data-nav="services" data-i18n="nav_services">Services &amp; contact</a></li>
+        </ul>
+        <div class="lang-switch nav-langs" role="group" aria-label="Language">
+          <button type="button" data-lang="kk">KZ</button>
+          <button type="button" data-lang="ru">RU</button>
+          <button type="button" data-lang="en">EN</button>
+        </div>
+      </nav>
+      <button class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="site-nav">
+        <span class="menu-toggle-bar"></span>
+        <span class="menu-toggle-bar"></span>
+        <span class="menu-toggle-bar"></span>
+        <span class="sr-only" data-i18n="menu_open">Menu</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="container">
+        <h1 data-i18n="services_title">Services</h1>
+        <p class="lead" data-i18n="services_lead">What I can do for your business.</p>
+      </div>
+    </section>
+
+    <section class="section" aria-label="Services">
+      <div class="container">
+        <div class="grid grid-2" id="services-list"></div>
+      </div>
+    </section>
+
+    <section class="section contact-section" aria-labelledby="contact-title">
+      <div class="container contact-box">
+        <h2 id="contact-title" data-i18n="contact_title">Contact</h2>
+        <p data-i18n="contact_text">The fastest way to reach me is Telegram. Write a few words about your task and I will reply.</p>
+        <a class="btn btn-primary btn-big" href="https://t.me/nrmrqa" target="_blank" rel="noopener" data-i18n="contact_btn">Write in Telegram</a>
+        <a class="github-link" href="https://github.com/safarinn" target="_blank" rel="noopener" data-i18n="contact_gh">My GitHub: safarinn</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-note" data-i18n="footer_note">No phone number, address or ID is published on this site.</p>
+      <div class="footer-links">
+        <a href="https://t.me/nrmrqa" target="_blank" rel="noopener" data-i18n="footer_tg">Telegram</a>
+        <a href="https://github.com/safarinn" target="_blank" rel="noopener" data-i18n="footer_gh">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="lang/kk.js"></script>
+  <script src="lang/ru.js"></script>
+  <script src="lang/en.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/works.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
