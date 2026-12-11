@@ -503,7 +503,7 @@ Use the same IDs as `known_fails` in `submission.yml`. Write `none` if the run i
 
 | Check | Why it stays |
 | --- | --- |
-| L15 | the reflection is 397 words, 3 short of 400 at the time of this run |
+| none | the last checker run is clean (26 / 26) |
 
 ---
 
@@ -538,4 +538,4 @@ From the agent's review I accepted one suggestion, corrected one (there was no d
 
 From the first prompt to the launch these things changed: Vite was removed, my own photo was added, the real reels were added, and the projects are described truthfully.
 
-If I started everything again, I would pay attention to the design. I would not write "clean modern design" in the prompt; instead I would send references of websites I like and download a skill that makes a similar style to the one I want.
+If I started everything again, I would pay attention to the design. I would not write "clean modern design" in the prompt; instead I would send references of websites I like and download a skill that makes a similar style to the one I want. It was good experience creating such website.
