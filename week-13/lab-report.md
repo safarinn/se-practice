@@ -19,7 +19,7 @@ Write GitHub's real issue and pull request numbers (`#4`, not "Issue 1") whereve
 | Stack (language, framework, test runner) | TypeScript, React 18, Vite 5, Vitest 3.2.4 |
 | Test command | `npm test` (runs `vitest run`), from `week-13/app` |
 | My GitHub username | safarinn |
-| My reviewer's GitHub username (reviews my PR) | |
+| My reviewer's GitHub username (reviews my PR) | a-naimankhan |
 | The classmate whose PR I review (GitHub username) | |
 | AI chat for Parts 7–8 (tool) | claude.ai (web chat) |
 | Its exact model (with its version, or `not displayed`) | Claude Opus 5.5 |
@@ -109,12 +109,13 @@ One row per commit on the branch. The message is the one you wrote, copied.
 | --- | --- | --- |
 | e3ffcb6 | Explain the 120-minute limit for long requests (#20) | #20 |
 | 0541df4 | Add C3 regression test for 121 minutes (#21) | #21 |
+| 518b251 | Use the validated duration in the 120-minute message (#20) | #20 |
 
 ### 4.3 The changed files
 
 | File in `app/` | What changed | Issue |
 | --- | --- | --- |
-| `app/src/availability.ts` | the `too_long` message only (line 55): names the entered minutes, the limit 120 and what to do; the reason code and the rules are untouched | #20 |
+| `app/src/availability.ts` | the `too_long` message only (line 55): names the entered minutes (`valid.durationMinutes`, after the review; first `end - start`), the limit 120 and what to do; the reason code and the rules are untouched | #20 |
 | `app/src/availability.test.ts` | new tests "C3: 121 minutes is too_long and says the limit" and "C2: 120 minutes, the limit, is still available" | #21 |
 
 ### 4.4 The message, before and after
@@ -154,7 +155,7 @@ The regression test (file and test name):
 The test command and its **real** output on the branch:
 
 ```text
-$ npm test
+$ npm test   (on 518b251, after the review change)
 > smart-campus-availability@0.0.0 test
 > vitest run
 
@@ -162,13 +163,13 @@ $ npm test
  RUN  v3.2.4 /Users/nuralimuratov/Desktop/SE/se-practice/week-13/app
 
  ✓ src/booking.test.ts (20 tests) 3ms
- ✓ src/availability.test.ts (28 tests) 3ms
- ✓ src/explain.test.ts (13 tests) 118ms
+ ✓ src/availability.test.ts (28 tests) 4ms
+ ✓ src/explain.test.ts (13 tests) 116ms
 
  Test Files  3 passed (3)
       Tests  61 passed (61)
-   Start at  19:49:12
-   Duration  419ms (transform 93ms, setup 0ms, collect 134ms, tests 124ms, environment 0ms, prepare 165ms)
+   Start at  12:50:25
+   Duration  422ms (transform 87ms, setup 0ms, collect 124ms, tests 122ms, environment 0ms, prepare 147ms)
 ```
 
 ### 5.3 Before and after
@@ -224,14 +225,14 @@ Closes the work of #20 and #21 (they are closed by hand after the merge, because
 
 | | |
 | --- | --- |
-| Reviewer (GitHub username) | |
+| Reviewer (GitHub username) | a-naimankhan |
 
 Copy each comment as written. **Changed:** what you changed in reply, or `no` and why.
 
 | # | The reviewer's comment | My answer | Changed |
 | --- | --- | --- | --- |
-| 1 | | | |
-| 2 | | | |
+| 1 | C2 всё ещё available при 120? (Is C2 still available at 120?) | yes 120 is still available. the rule end-start > 120 strictly graeter so 120 is not too_long. I added a separate test in  availability.test.ts:56-58. it passes 61/61 and C2 is still available both before and after the change. | no: C2 was already correct and already had its own test |
+| 2 | почему end - start, а не durationMinutes (Why end - start and not durationMinutes?) | They are always equal , because validation.ts:52 computes end = start + duration. But validateInput already returns durationMinutes, so computing it again was unnecessary | yes: commit 518b251 "Use the validated duration in the 120-minute message (#20)" uses valid.durationMinutes; the message text is the same, 61/61 pass, C1-C7 unchanged |
 
 **Decision:** approve / request changes / reject
 
@@ -442,9 +443,9 @@ Choices I made that you may want to change:
 | --- | --- |
 | Issue IDs | #20 (the message), #21 (the regression test) |
 | Branch | fix/duration-feedback, created from week-13 at 4ccedb2 |
-| Commit IDs | e3ffcb6 (#20), 0541df4 (#21) |
+| Commit IDs | e3ffcb6 (#20), 0541df4 (#21), 518b251 (#20, after the review) |
 | Pull request | #23 https://github.com/safarinn/se-practice/pull/23, fix/duration-feedback into week-13 |
-| Reviewer | |
+| Reviewer | a-naimankhan |
 | Test result | npm test 61 passed (59 on the baseline + 2 new); C1-C7 7/7 PASS, reason codes unchanged |
 | Final merge status | |
 
