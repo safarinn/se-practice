@@ -1,0 +1,39 @@
+@startuml
+title Component diagram: static personal website on InfinityFree
+node "InfinityFree (HTTPS)" {
+  package "site/" {
+    [index.html\nHome: about, works banner, achievements] as Home
+    [works.html\nvideo works, IT projects] as Works
+    [services.html\nservices, contact] as Services
+    [css/style.css] as CSS
+    [js/i18n.js\nlanguage switch] as I18N
+    [js/main.js\nmenu, banner] as Main
+    package "lang/" {
+      [kk.js] as KK
+      [ru.js] as RU
+      [en.js] as EN
+    }
+    [img/ (photo, work previews)] as IMG
+  }
+}
+cloud "External links" {
+  [t.me/nrmrqa] as TG
+  [Instagram posts] as IG
+  [github.com/safarinn] as GH
+}
+Home --> CSS
+Works --> CSS
+Services --> CSS
+Home --> I18N
+Works --> I18N
+Services --> I18N
+Home --> Main
+I18N --> KK
+I18N --> RU
+I18N --> EN
+Home --> IMG
+Works --> IMG
+Works ..> IG : opens in a new tab
+Services ..> TG : contact
+Home ..> GH
+@enduml

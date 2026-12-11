@@ -1,0 +1,21 @@
+@startuml
+title Sequence: the visitor switches the language and stays on the same page
+actor Visitor
+participant "Browser" as B
+participant "i18n.js" as I
+participant "lang/kk.js" as KK
+participant "localStorage" as LS
+
+Visitor -> B : open services.html?lang=ru
+B -> I : DOMContentLoaded
+I -> I : read ?lang, else localStorage, else "en"
+I -> B : fill every [data-i18n] element, set <html lang="ru">, <title>
+Visitor -> B : click [KZ]
+B -> I : setLanguage("kk")
+I -> KK : texts for "kk"
+KK --> I : dictionary
+I -> LS : save "kk"
+I -> B : history.replaceState(services.html?lang=kk)
+I -> B : fill [data-i18n], set <html lang="kk">, <title>, meta description
+B --> Visitor : the same Services page, now in Kazakh
+@enduml

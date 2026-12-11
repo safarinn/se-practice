@@ -1,0 +1,20 @@
+@startsalt
+' Low-fidelity mobile wireframe, 360 px wide. The menu collapses into a button; sections stack.
+{+
+  { <b>Nurali M. | [KZ][RU][EN] | [ = menu ] }
+  ==
+  { [ photo ] }
+  <b>Nurali Muratov
+  Information Systems, KBTU
+  [ Write in Telegram ]
+  ==
+  <b>Works
+  { [ work 1 ] | [ > ] }
+  ==
+  <b>Achievements
+  * Mathematics olympiads
+  ==
+  Privacy note
+  Telegram | GitHub
+}
+@endsalt

@@ -1,0 +1,23 @@
+@startsalt
+' Low-fidelity desktop wireframe, 1440 px wide. Same layout on every page; only the main block changes.
+{+
+  {/ <b>Nurali Muratov | Home | Works | Services & contact | [KZ] [RU] [EN] }
+  ==
+  {
+    {+
+      [ photo ] | <b>Nurali Muratov
+      . | Information Systems, KBTU, 3rd year
+      . | Mobile videographer and future iOS developer
+      . | [ Write in Telegram ]
+    }
+  }
+  ==
+  <b>Works (banner, scrolls sideways)
+  { [ work 1 ] | [ work 2 ] | [ work 3 ] | [ work 4 ] | [ > ] }
+  ==
+  <b>Achievements
+  { * Mathematics olympiads (school) }
+  ==
+  { Privacy: no phone, address or ID published | GitHub safarinn | Telegram @nrmrqa }
+}
+@endsalt

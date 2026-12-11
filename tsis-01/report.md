@@ -180,29 +180,34 @@ A Telegram link, https://t.me/nrmrqa, on every page. Telegram shows only my user
 ### 4.1 Sitemap and wireframes
 
 ```text
-(paste here)
+nurali-portfolio.infinityfree.io  (every page: ?lang=kk | ru | en)
+├── index.html      Home: about me (photo, KBTU, lyceum), works banner, achievements
+├── works.html      Works: video works (links to Instagram), IT projects and skills
+└── services.html   Services and contact: services list, Telegram button
+Header on every page: logo/name, menu (Home, Works, Services & contact), switch KZ RU EN
+Footer on every page: privacy note, Telegram, GitHub
 ```
 
 | Wireframe | File in `design/` |
 | --- | --- |
-| Desktop | |
-| Mobile | |
+| Desktop | design/wireframe-desktop.puml (PlantUML salt, 1440 px) |
+| Mobile | design/wireframe-mobile.puml (PlantUML salt, 360 px) |
 
 ### 4.2 Diagrams
 
 | Diagram | Kind | File in `design/` |
 | --- | --- | --- |
-| Behaviour | use-case or sequence | |
-| Structure | component or class | |
+| Behaviour | sequence | design/sequence-language-switch.puml |
+| Structure | component | design/component-structure.puml |
 
 ### 4.3 Architecture
 
 | | |
 | --- | --- |
-| Page or component structure | |
-| Navigation | |
-| Language switching | |
-| Storage | |
+| Page or component structure | three static pages (index.html, works.html, services.html) sharing one header, footer and css/style.css; js/i18n.js for the language, js/main.js for the menu and the banner |
+| Navigation | the same menu on every page (Home, Works, Services & contact); on a phone it collapses into a menu button; every link keeps the current ?lang |
+| Language switching | texts live in lang/kk.js, lang/ru.js, lang/en.js as key → text objects; elements carry data-i18n keys; i18n.js reads ?lang, else localStorage, else English, fills the texts, sets <html lang>, the title and the meta description, and on a switch rewrites the URL with history.replaceState so the visitor stays on the same page |
+| Storage | no database and no server code; the chosen language is kept in localStorage and in the ?lang parameter; images are static files in img/ |
 
 ### 4.4 Design decisions
 
@@ -210,8 +215,8 @@ At least two.
 
 | # | Decision | Alternative considered | Trade-off |
 | --- | --- | --- | --- |
-| 1 | | | |
-| 2 | | | |
+| 1 | three separate pages (Home, Works, Services & contact) | one long single page with anchors | three pages are easier to read and test one by one and fit "the switch keeps the page"; the cost is a header and footer repeated in three files |
+| 2 | the language is in the URL (?lang=kk) and in localStorage | only localStorage | a link can be sent already in Kazakh and works on a new device; the cost is that every internal link must carry ?lang, which the script must keep correct |
 
 ### 4.5 Reused components
 
@@ -220,7 +225,7 @@ is none.
 
 | Component | Where it is used | Licence |
 | --- | --- | --- |
-| | | |
+| none | no template, CSS framework, icon set, web font or library is planned: system fonts and plain CSS; if Bolt.new adds one, it is listed here with its licence | n/a |
 
 ---
 
