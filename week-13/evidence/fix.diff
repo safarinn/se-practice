@@ -1,0 +1,36 @@
+diff --git a/week-13/app/src/availability.test.ts b/week-13/app/src/availability.test.ts
+index dedb8c3..c43efd8 100644
+--- a/week-13/app/src/availability.test.ts
++++ b/week-13/app/src/availability.test.ts
+@@ -45,6 +45,18 @@ test('T5 SC2 duration 121: 11:30, 121 min -> too_long', () => {
+   expect(r.message).toMatch(/120 minutes/);
+ });
+ 
++test('C3: 121 minutes is too_long and says the limit', () => {
++  const r = check('11:30', 121);
++  expect(r).toMatchObject({ isAvailable: false, reasonCode: 'too_long' });
++  expect(r.message).toBe('121 minutes is too long: a booking can last at most 120 minutes. Choose 120 or less.');
++  expect(r.message).toContain('120');
++  expect(r.message).toContain('121');
++});
++
++test('C2: 120 minutes, the limit, is still available', () => {
++  expect(check('11:30', 120)).toMatchObject({ isAvailable: true, reasonCode: 'available' });
++});
++
+ test('T6 SC1 past start: 08:00, 30 min -> past_time', () => {
+   const r = check('08:00', 30);
+   expect(r).toMatchObject({ isAvailable: false, reasonCode: 'past_time' });
+diff --git a/week-13/app/src/availability.ts b/week-13/app/src/availability.ts
+index 9375e5d..2183d43 100644
+--- a/week-13/app/src/availability.ts
++++ b/week-13/app/src/availability.ts
+@@ -52,7 +52,7 @@ export function checkAvailability(input: AvailabilityInput): AvailabilityResult
+     case 'past_time':
+       return { isAvailable: false, reasonCode, message: `Choose a start time later than now (${formatTime(now)}).` };
+     case 'too_long':
+-      return { isAvailable: false, reasonCode, message: `A booking can last at most ${MAX_DURATION_MINUTES} minutes.` };
++      return { isAvailable: false, reasonCode, message: `${valid.durationMinutes} minutes is too long: a booking can last at most ${MAX_DURATION_MINUTES} minutes. Choose ${MAX_DURATION_MINUTES} or less.` };
+     case 'room_blocked':
+       return { isAvailable: false, reasonCode, message: `${ROOM_LABEL} is blocked.` };
+     case 'overlap': {
