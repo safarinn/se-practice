@@ -821,10 +821,10 @@ Probe (validate -> decide -> present):
 
 | Element | For this application |
 | --- | --- |
-| Assets | |
-| Trust boundaries | |
-| Attack surfaces | |
-| Likely misuse | |
+| Assets | the opening hours (code/hours.json, the Hours sheet), the correctness of the answer a patient gets, and edit access to the spreadsheet |
+| Trust boundaries | the form fields (day, start, duration) typed by any visitor; the hours data loaded from a file or a sheet that a person edits by hand |
+| Attack surfaces | the three inputs, the hours.json file on the server, the Hours sheet and its Share link |
+| Likely misuse | odd input such as 30.0, 0x1E or <script> to get a wrong or broken answer; a careless edit of the hours (like "Moday") that breaks a whole day; the sheet shared by link and edited by anyone |
 
 ### 7.2 Inspection
 
@@ -833,18 +833,18 @@ Probe (validate -> decide -> present):
 | Area | What I inspected | Result | Evidence |
 | --- | --- | --- | --- |
 | Input / output handling | code: code/validate.js (day list, HH:MM regex, duration); low-code: Check!B6 formula | issue | code: durations 30.0 / 3e1 / 0x1E were accepted (finding 8), fixed in 0b93e65; now rejected (code/test/duration.test.js). Time and day were already strict. Low-code: same rules in the formula |
-| Injection or XSS | code: every output path in code/render.js; low-code: what Sheets does with markup typed into a cell | ok | code: grep for innerHTML / outerHTML / insertAdjacentHTML / document.write / eval / new Function finds nothing (only the comment in render.js); renderResult uses textContent. Browser run: `<script>alert(1)</script>` as start → invalid_input, 0 script elements in #result. Sheets shows cell text as text |
+| Injection or XSS | code: every output path in code/render.js; low-code: what Sheets does with markup typed into a cell | ok | code: grep for innerHTML / outerHTML / insertAdjacentHTML / document.write / eval / new Function finds nothing (only the comment in render.js); renderResult uses textContent. Browser run: `<script>alert(1)</script>` as start → invalid_input, 0 script elements in #result. Sheets shows cell text as text: `<script>alert(1)</script>` gave invalid_input and was not run |
 | Permissions | what the page can reach; who can edit the spreadsheet | ok | code: the page only fetches its own hours.json and sends nothing anywhere. Low-code: only my Google account owns and can edit the spreadsheet |
 | Public sharing | code: how it is served; low-code: the Share settings | ok | code: served only on localhost (python3 -m http.server), not deployed. Low-code: Share shows "Restricted" (доступ ограничен), checked by me |
-| Secrets | keys, tokens, passwords in code/ and lowcode/ | ok | grep for api key / secret / token / password / private key in code/ and lowcode/ finds nothing; no .env; the feature needs no key at all |
+| Secrets | keys, tokens, passwords in code/ and lowcode/ | ok | grep for api key / secret / token / password / private key in code/ and lowcode/ finds nothing; no .env; the feature needs no key at all. Low-code: Apps Script has only the empty default myFunction, no code and no key (evidence/lowcode-apps-script.png) |
 
 ### 7.3 SAST, DAST and SCA
 
 | Kind | What it is, in my words | What I applied to this project | Result |
 | --- | --- | --- | --- |
-| SAST | | grep-based static scan of code/*.js and index.html for dangerous sinks (innerHTML, document.write, eval, new Function) and for secrets; plus reading the code in the AI review (§6) | no dangerous sink and no secret found; the review's security section also found none |
-| DAST | | hostile inputs to the running page on localhost:8000 (browser pane) and through validate → decide → present: `<script>alert(1)</script>` as start, duration -30, duration 30.0, 10000 × "1" as start, then 3e1 / 0x1e after the fix | script → invalid_input, nothing injected; -30 → invalid_input; long string → invalid_input; 30.0 was accepted before fix 8 and is invalid_input after (evidence/review-checks.txt, §6.3) |
-| SCA | | checked code/package.json for dependencies; no package-lock.json, no node_modules; the page loads no CDN scripts | zero third-party dependencies, so there is nothing for npm audit to scan: n/a, by design. Node and Python are only used to run tests and serve files locally |
+| SAST | reading or scanning the source code for dangerous patterns without running it | grep-based static scan of code/*.js and index.html for dangerous sinks (innerHTML, document.write, eval, new Function) and for secrets; plus reading the code in the AI review (§6) | no dangerous sink and no secret found; the review's security section also found none |
+| DAST | attacking the running app with bad inputs and watching what it does | hostile inputs to the running page on localhost:8000 (browser pane) and through validate → decide → present: `<script>alert(1)</script>` as start, duration -30, duration 30.0, 10000 × "1" as start, then 3e1 / 0x1e after the fix | script → invalid_input, nothing injected; -30 → invalid_input; long string → invalid_input; 30.0 was accepted before fix 8 and is invalid_input after (evidence/review-checks.txt, §6.3) Low-code, same probes typed into Check (my run): `<script>alert(1)</script>` → invalid_input, "Choose 15, 30, 45 or 60 minutes." (the duration message, nothing executed); -30 → invalid_input; 30.0 → accepted as 30 (Monday 08:45 gave outside_hours, so the duration passed), the same weakness the code had before fix 8; 0x1E → invalid_input. Extensions → Apps Script holds only the empty default `function myFunction() {}`: no script, no key |
+| SCA | checking the third-party libraries the project depends on for known vulnerabilities | checked code/package.json for dependencies; no package-lock.json, no node_modules; the page loads no CDN scripts | zero third-party dependencies, so there is nothing for npm audit to scan: n/a, by design. Node and Python are only used to run tests and serve files locally |
 
 ### 7.4 Agent tool permissions and prompt-injection exposure
 
@@ -883,9 +883,11 @@ Evidence, not opinions. **Test pass count** as `N/M`, exactly as your §5 table 
 
 ### 8.3 My selection
 
-**Selected:** code-based / low-code
+**Selected:** code-based
 
 <!-- At least 40 words: why, for THIS feature, from the evidence above. Write below this line -->
+
+I choose code-based because its tests are automatic. One command, `node --test test/*.test.js`, runs all 28 checks again after every change, and both review fixes were proven this way: the new tests failed on the old code and passed after (§6.3, §6.4). In Sheets every test is typed by hand, and the "Moday" typo was only found when T2 and T3 failed. The low-code version also still accepts a duration of 30.0.
 
 ---
 
@@ -897,17 +899,19 @@ Evidence, not opinions. **Test pass count** as `N/M`, exactly as your §5 table 
 | --- | --- |
 | Confirmed defects | code: findings 1 ("24:30" past midnight), 2 (no test at 09:00), 3 (app.js wiring untested), 5 (hours written twice), 8 (loose duration parsing). Low-code: "Moday" typo in Hours made every Monday request schedule_unavailable (T2, T3 first run) |
 | Fixes | finding 8: strict duration parsing (commit 0b93e65, tests 25/25); finding 1: midnight wrap, "00:30 the next day" (tests 28/28); low-code: "Moday" corrected, T2/T3 re-run PASS |
-| Remaining limitations | findings 2, 3, 5 not fixed; no timeout on the hours fetch (finding 4, plausible); screen-reader announcement not checked (finding 6); low-code has no automated tests and no check of day names |
+| Remaining limitations | findings 2, 3, 5 not fixed; low-code still accepts a duration of 30.0 as 30; no timeout on the hours fetch (finding 4, plausible); screen-reader announcement not checked (finding 6); low-code has no automated tests and no check of day names |
 | Residual security risks | low: no deps, no secrets, nothing stored. If deployed: no Content-Security-Policy header; the spreadsheet is safe only while Share stays Restricted |
 
 ### 9.2 Release decision
 
-**Decision:** Ready / Ready with conditions / Not ready
+**Decision:** Ready with conditions
 
 <!-- Keep one answer above. Ready is not allowed while a code-based case in section 5 is FAIL.
      Then at least 30 words: why, naming the findings or test cases it rests on. -->
 
 <!-- Write your justification below this line -->
+
+Ready with conditions, because findings 2, 3 and 5 are confirmed but not fixed. All ten code-based cases T1-T10 pass and findings 8 and 1 are fixed with tests, so the feature works. The conditions before release: add a test for a visit that starts at 09:00 (finding 2), test the real wiring in app.js (finding 3), and show the opening hours from hours.json instead of typing them in index.html (finding 5).
 
 ---
 
@@ -921,7 +925,9 @@ Evidence, not opinions. **Test pass count** as `N/M`, exactly as your §5 table 
 
 <!-- Write your reflection below this line -->
 
-**Next improvement:**
+The AI review in claude.ai (Claude Opus 5.5) helped me find two real defects: a visit that ends after midnight was shown as "24:30" (finding 1), and a duration of 3e1 or 0x1e was accepted as 30 minutes (finding 8). I did not just trust it. I ran these inputs through the code myself and saw "end at 24:30" and accepted. After each fix I wrote a test, ran it on the old code, where it failed, and then on the new code, where it passed. Not every finding could be checked. Findings 4, 6 and 7 need a server that hangs or a screen reader, and I had neither, so I labelled none of them confirmed. The AI also did not find the "Moday" typo in my spreadsheet. My test T2 found it, so in low-code the manual tests are still needed. The biggest difference for me: in the code version the tests are automatic, while in low-code every check has to be typed and changed by hand.
+
+**Next improvement:** add a test for a visit that starts exactly at 09:00 (finding 2), because it is quick and closes the gap at the opening-time boundary.
 
 ---
 
@@ -959,4 +965,4 @@ Use the same IDs as `known_fails` in `submission.yml`. Write `none` if the run i
 
 | Check | Why it stays |
 | --- | --- |
-| | |
+| none | the last run is clean: 22 PASS, 0 FAIL, 0 ERROR |
