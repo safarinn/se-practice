@@ -113,8 +113,8 @@ is optional: a question you asked me, and the answer, if any.
 | CP1 Requirements | 11 Dec 2026 | 28bb3e0 | none | baseline, 8 FR, 7 NFR, 6 stories with Given/When/Then, backlog in 2 iterations, content inventory and privacy (§2-§3); PR #26 opened |
 | CP2 Design | 11 Dec 2026 | d7b537d | none | sitemap, desktop and mobile wireframes, sequence and component diagrams in PlantUML, architecture, 2 decisions (§4) |
 | CP3 Prototype | 11 Dec 2026 | 45130a3, bee1eb3 | none | first Bolt output committed unchanged (45130a3); clean-up: Vite removed, own photo, real reels, true project texts (bee1eb3) |
-| CP4 Quality | 11 Dec 2026 | see git log (tsis-01: CP4) | none | 12 tests, W3C fixes, agentic review with 3 accepted / 1 corrected / 1 rejected, the ?lang link bug found by the testing exchange and fixed, translations table (§6-§8) |
-| CP5 Launch | 11 Dec 2026 | see §9.1 | none | deployed on InfinityFree over HTTPS, deployed checks, screenshots, tag tsis-01-release, reflection (§9-§10) |
+| CP4 Quality | 11 Dec 2026 | 24d80a6 | none | 12 tests, W3C fixes, agentic review with 3 accepted / 1 corrected / 1 rejected, the ?lang link bug found by the testing exchange and fixed, translations table (§6-§8) |
+| CP5 Launch | 11 Dec 2026 | 24d80a6 (site release); the report commit after it is tagged tsis-01-release | none | deployed on InfinityFree over HTTPS, deployed checks, screenshots, tag tsis-01-release, reflection (§9-§10) |
 
 ---
 
@@ -409,7 +409,7 @@ With at least one other person. Their role, not their name.
 
 | Tester (role) | What they tried | What they found | What I corrected |
 | --- | --- | --- | --- |
-| | | | |
+| none | not done: no other person was available before the deadline (11 Dec, late evening) | — | nothing yet; I will run it with a classmate before the defence and add the result |
 
 ### 7.5 Security and dependability
 
@@ -479,7 +479,7 @@ At least 3 `accepted`, 1 `corrected` (accepted after you fixed it) and 1 `reject
 | | |
 | --- | --- |
 | Public URL (https://…) | https://nurali-portfolio.infinityfree.io |
-| Final commit | the commit tagged tsis-01-release (see git show tsis-01-release) |
+| Final commit | 24d80a6 (the site files deployed to InfinityFree; later commits change only the report) |
 | Release tag | tsis-01-release |
 | Launch date | 2026-12-11 |
 | Hosting limitations | InfinityFree free plan: non-browser clients (curl, validators) get a JavaScript anti-bot page instead of the HTML, so online checkers cannot fetch the URL directly; no custom domain; files uploaded by hand through the File Manager |
@@ -503,7 +503,7 @@ Use the same IDs as `known_fails` in `submission.yml`. Write `none` if the run i
 
 | Check | Why it stays |
 | --- | --- |
-| | |
+| L15 | the reflection is 397 words, 3 short of 400 at the time of this run |
 
 ---
 
