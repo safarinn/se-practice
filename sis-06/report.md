@@ -55,10 +55,12 @@ and one `failure`.
 
 | ID | Observable criterion | Kind | How I check it |
 | --- | --- | --- | --- |
-| AC1 | | | |
-| AC2 | | | |
-| AC3 | | | |
-| AC4 | | | |
+| AC1 | I enter Wednesday, 10:00, 30 and see accepted | normal | T1 |
+| AC2 | I enter a visit that ends after closing time and see outside_hours | normal | T4 |
+| AC3 | I enter Sunday and see rejected | normal | T7 |
+| AC4 | I enter the time 25:00 and see invalid_input | invalid input | T5 |
+| AC5 | I enter the duration 20 and see "Choose 15, 30, 45 or 60 minutes" | invalid input | T6 |
+| AC6 | If the day's row is missing from the schedule, I see an error | failure | T9 |
 
 ### 2.3 Feature contract
 
@@ -130,10 +132,10 @@ node --test test/cases.test.js
 
 | | |
 | --- | --- |
-| Platform | |
-| Plan (`free` and its name) | |
-| Built-in AI used? (`no` / `yes`: what it generated) | |
-| Export in `lowcode/` (the file names, or `none`: see `lowcode/README.md`) | |
+| Platform | Google Sheets (web, sheets.google.com), one spreadsheet "Demo Family Clinic (sis-06)" with sheets `Check` and `Hours` |
+| Plan (`free` and its name) | free: personal Google account, no Workspace plan |
+| Built-in AI used? (`no` / `yes`: what it generated) | no: Gemini in Sheets was not used; the formulas came from the Claude Code guide (see §11) and were pasted by hand |
+| Export in `lowcode/` (the file names, or `none`: see `lowcode/README.md`) | `lowcode/demo-clinic.xlsx` (whole spreadsheet, exported before the "Moday" fix), `lowcode/Hours.csv` (Hours after the fix), `lowcode/Hours-before-fix.csv` (Hours with the "Moday" typo, first run) |
 
 ### 4.2 Configuration
 
@@ -141,22 +143,31 @@ How each part of the contract (§2.3) is configured in the builder.
 
 | Part | How I configured it |
 | --- | --- |
-| Inputs | |
-| Rules | |
-| Outputs | |
-| Sample data | |
-| Expressions | |
+| Inputs | `Check!B2` day: data-validation dropdown with the seven day names. `Check!B3` start: a cell formatted as plain text, so 09:30 stays text. `Check!B4` duration: a number cell, checked by the formula, not by data validation |
+| Rules | one formula in `Check!B6` (LET + nested IF) in the same order as §2.3: day, time, duration (invalid_input) → no row or open ≥ close (schedule_unavailable) → closed yes (closed_day) → start < open or end > close (outside_hours) → accepted |
+| Outputs | `B6` detail code, `B7` reason (strips the :start/:end/:day suffix), `B8` status (accepted / rejected / error), `B9` message built with SWITCH, same texts as §2.3 |
+| Sample data | sheet `Hours`: one row per day (day, open, close, closed), columns B:C formatted as plain text; Mon-Fri 09:00-18:00, Sat 10:00-14:00, Sun closed = yes. Same data as `code/hours.json` |
+| Expressions | `E2` start minutes (REGEXMATCH on ^HH:MM$, then LEFT/RIGHT*60), `E3` end = E2 + B4, `E4`/`E5` open and close looked up with INDEX/MATCH on the day; T9 is done by clearing the Wednesday row in `Hours` |
 
 ### 4.3 Restrictions and workarounds
 
 | Restriction | Workaround |
 | --- | --- |
-| | |
+| Sheets turns a typed `09:00` into a time value, and the HH:MM regex no longer matches | columns `Hours!B:C` and `Check!B3` were set to Plain text **before** typing |
+| No check that the day names in `Hours` are spelled right: "Moday" was accepted silently, and every Monday request gave schedule_unavailable (T2, T3 first run) | found by testing, fixed by hand; there is no automatic guard, only the test run |
+| No functions or modules: the whole rule is one long nested formula in `B6`, hard to read and diff | helper cells `E2:E5` split out the minutes and the hours lookup |
+| No automated test runner | T1-T10 run by hand, by typing inputs and reading `B7:B9`, with screenshots |
+| Formulas need the US locale for `,` as the argument separator | File → Settings → Locale: United States |
 
 ### 4.4 Incomplete, mocked or simulated
 
 <!-- Everything in the low-code version that is incomplete, mocked or simulated, clearly labelled.
      "None" only if it is true. Write below this line -->
+
+- No real booking: like the code version, the check stores nothing. This is the scope (§2.1), not a mock.
+- T9 is produced by clearing the Wednesday row by hand; there is no real outage to simulate.
+- The input form is the spreadsheet itself (cells B2:B4), not a separate form for patients.
+- `lowcode/demo-clinic.xlsx` was exported before the "Moday" fix; the fixed Hours data is in `lowcode/Hours.csv`.
 
 ---
 
@@ -168,16 +179,16 @@ At least eight cases, T1–T8, written **before** either version was built. **Ca
 
 | ID | Category | Input | Expected | Code-based observed | Code verdict | Low-code observed | Low-code verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| T1 | normal | Wednesday, 10:00, 30 | accepted: "Your visit fits: Wednesday 10:00-10:30." | accepted: "Your visit fits: Wednesday 10:00-10:30." | PASS | | |
-| T2 | boundary | Monday, 17:30, 30 (ends exactly at closing) | accepted: "Your visit fits: Monday 17:30-18:00." | accepted: "Your visit fits: Monday 17:30-18:00." | PASS | | |
-| T3 | boundary | Monday, 08:45, 30 (starts before opening) | rejected, outside_hours: "The clinic is open 09:00-18:00 on Monday; this visit would start at 08:45." | rejected, outside_hours: "The clinic is open 09:00-18:00 on Monday; this visit would start at 08:45." | PASS | | |
-| T4 | boundary | Saturday, 13:45, 30 (one step past Saturday closing) | rejected, outside_hours: "The clinic is open 10:00-14:00 on Saturday; this visit would end at 14:15." | rejected, outside_hours: "The clinic is open 10:00-14:00 on Saturday; this visit would end at 14:15." | PASS | | |
-| T5 | invalid | Tuesday, 25:00, 30 | rejected, invalid_input: "Enter the time as HH:MM, for example 09:30." | rejected, invalid_input: "Enter the time as HH:MM, for example 09:30." | PASS | | |
-| T6 | invalid | Tuesday, 10:00, 20 | rejected, invalid_input: "Choose 15, 30, 45 or 60 minutes." | rejected, invalid_input: "Choose 15, 30, 45 or 60 minutes." | PASS | | |
-| T7 | normal | Sunday, 11:00, 30 | rejected, closed_day: "The clinic is closed on Sunday." | rejected, closed_day: "The clinic is closed on Sunday." | PASS | | |
-| T8 | repeated | T1 submitted twice in a row (Wednesday, 10:00, 30) | the same accepted answer both times; nothing is stored, nothing else on the page changes | both clicks: accepted, "Your visit fits: Wednesday 10:00-10:30."; the panel is replaced, not duplicated; node test: second result deepEqual the first, hours unchanged | PASS | | |
-| T9 | error | Wednesday, 10:00, 30 with the Wednesday row removed from the hours data | error, schedule_unavailable: "Opening hours are not available right now. Please call the clinic." and no accepted or rejected | error, schedule_unavailable: "Opening hours are not available right now. Please call the clinic." (Wednesday row removed from hours.json, then restored) | PASS | | |
-| T10 | invalid | Tuesday, empty start time, 30 | rejected, invalid_input: "Enter the time as HH:MM, for example 09:30." | rejected, invalid_input: "Enter the time as HH:MM, for example 09:30." | PASS | | |
+| T1 | normal | Wednesday, 10:00, 30 | accepted: "Your visit fits: Wednesday 10:00-10:30." | accepted: "Your visit fits: Wednesday 10:00-10:30." | PASS | accepted: "Your visit fits: Wednesday 10:00-10:30." | PASS |
+| T2 | boundary | Monday, 17:30, 30 (ends exactly at closing) | accepted: "Your visit fits: Monday 17:30-18:00." | accepted: "Your visit fits: Monday 17:30-18:00." | PASS | error, schedule_unavailable: "Opening hours are not available right now." (first run: Hours sheet row 2 said "Moday", so the Monday lookup found no row); re-run after correcting it to "Monday": accepted, "Your visit fits: Monday 17:30-18:00." (evidence/lowcode-t2.png) | PASS |
+| T3 | boundary | Monday, 08:45, 30 (starts before opening) | rejected, outside_hours: "The clinic is open 09:00-18:00 on Monday; this visit would start at 08:45." | rejected, outside_hours: "The clinic is open 09:00-18:00 on Monday; this visit would start at 08:45." | PASS | error, schedule_unavailable: "Opening hours are not available right now." (first run, same cause: "Moday" in Hours); re-run after the fix: rejected, outside_hours: "The clinic is open 09:00-18:00 on Monday; this visit would start at 08:45." (evidence/lowcode-t3.png) | PASS |
+| T4 | boundary | Saturday, 13:45, 30 (one step past Saturday closing) | rejected, outside_hours: "The clinic is open 10:00-14:00 on Saturday; this visit would end at 14:15." | rejected, outside_hours: "The clinic is open 10:00-14:00 on Saturday; this visit would end at 14:15." | PASS | rejected, outside_hours: "The clinic is open 10:00-14:00 on Saturday; this visit would end at 14:15." | PASS |
+| T5 | invalid | Tuesday, 25:00, 30 | rejected, invalid_input: "Enter the time as HH:MM, for example 09:30." | rejected, invalid_input: "Enter the time as HH:MM, for example 09:30." | PASS | rejected, invalid_input: "Enter the time as HH:MM, for example 09:30." | PASS |
+| T6 | invalid | Tuesday, 10:00, 20 | rejected, invalid_input: "Choose 15, 30, 45 or 60 minutes." | rejected, invalid_input: "Choose 15, 30, 45 or 60 minutes." | PASS | rejected, invalid_input: "Choose 15, 30, 45 or 60 minutes." | PASS |
+| T7 | normal | Sunday, 11:00, 30 | rejected, closed_day: "The clinic is closed on Sunday." | rejected, closed_day: "The clinic is closed on Sunday." | PASS | rejected, closed_day: "The clinic is closed on Sunday." | PASS |
+| T8 | repeated | T1 submitted twice in a row (Wednesday, 10:00, 30) | the same accepted answer both times; nothing is stored, nothing else on the page changes | both clicks: accepted, "Your visit fits: Wednesday 10:00-10:30."; the panel is replaced, not duplicated; node test: second result deepEqual the first, hours unchanged | PASS | accepted both times: "Your visit fits: Wednesday 10:00-10:30." | PASS |
+| T9 | error | Wednesday, 10:00, 30 with the Wednesday row removed from the hours data | error, schedule_unavailable: "Opening hours are not available right now. Please call the clinic." and no accepted or rejected | error, schedule_unavailable: "Opening hours are not available right now. Please call the clinic." (Wednesday row removed from hours.json, then restored) | PASS | error, schedule_unavailable: "Opening hours are not available right now. Please call the clinic." (Wednesday row cleared in Hours, then restored) | PASS |
+| T10 | invalid | Tuesday, empty start time, 30 | rejected, invalid_input: "Enter the time as HH:MM, for example 09:30." | rejected, invalid_input: "Enter the time as HH:MM, for example 09:30." | PASS | rejected, invalid_input: "Enter the time as HH:MM, for example 09:30." | PASS |
 
 ---
 
@@ -297,10 +308,12 @@ The re-test (the real output, or the T-cases run again and their results):
 
 | Phase | Code-based | Low-code |
 | --- | --- | --- |
-| Setup | | |
-| Implementation | | |
-| Debugging | | |
-| Testing | | |
+| Setup | 20 | 30 |
+| Implementation | 2 | 30 |
+| Debugging | 1 | 10 |
+| Testing | 6 | 20 |
+
+Code-based: by the clock (session and commit times, 11 Dec): setup 13:05-13:25 (branch, contract, tests written first, commit 596cb7d at 13:26); implementation 13:27-13:28, the files were generated by Claude Code; debugging = the Node 25 test-command fix; testing 13:28-13:34 (node --test, ten browser runs, T9 with the row removed, commit 00dfcbb). Low-code: my own estimate after the build, not timed with a clock. The code numbers are this small because the assistant wrote the code, which the low-code build did not have.
 
 ### 8.2 Comparison matrix
 
