@@ -88,21 +88,27 @@ The file in `code/` for each part (add the function name if you like: `code/logi
 
 | Part | File in `code/` | What it does |
 | --- | --- | --- |
-| Input validation | | |
-| Core logic | | |
-| User-facing output | | |
+| Input validation | `code/validate.js: validateRequest` | checks the day is one of the seven, the start matches HH:MM 00:00-23:59, and the duration is 15, 30, 45 or 60; returns the start in minutes or a problem code |
+| Core logic | `code/logic.js: decide`, `hoursFor` | reads the opening hours of the day from `hours.json` data; applies rules 2-5 (schedule_unavailable, closed_day, outside_hours, accepted); stores and changes nothing |
+| User-facing output | `code/render.js: present`, `messageFor`, `renderResult` | turns a problem or a decision into status, reason and the one-sentence message, and writes it into the page with `textContent` only |
 
 ### 3.2 Build and run
 
 The commands, exactly as in `code/README.md`:
 
 ```text
-(paste here)
+cd sis-06/code
+python3 -m http.server 8000
+# then open http://localhost:8000 in the browser
+
+node --test test/cases.test.js
 ```
 
 ### 3.3 Demonstration
 
 <!-- Name the screenshot(s) in evidence/ (code-....png) and say what each shows. Write below this line -->
+
+`evidence/code-t1-accepted.png`: the page served by `python3 -m http.server 8000` on my Mac, T1 (Wednesday, 10:00, 30): green panel "Your visit fits: Wednesday 10:00-10:30.", status accepted, reason accepted. `evidence/code-t9-error.png`: T9, the same request with the Wednesday row removed from `hours.json`: amber panel "Opening hours are not available right now. Please call the clinic.", status error, reason schedule_unavailable.
 
 ### 3.4 AI prompts, edits and my own decisions
 
@@ -111,9 +117,10 @@ The commands, exactly as in `code/README.md`:
 
 | # | Kind | What | Why |
 | --- | --- | --- | --- |
-| 1 | | | |
-| 2 | | | |
-| 3 | | | |
+| 1 | prompt | I asked Claude Code (Claude Opus 5.5) to build the feature of section 2.3 in plain JavaScript with no dependencies, validation, logic and output in separate files, and to run T1-T10 | the contract was fixed and committed first (596cb7d), so the code had to match it, not the other way round |
+| 2 | decision | I chose the appointment check for a fictional clinic, Google Sheets as the low-code platform, and a feature with no stored state | the same rules must be possible as Sheets formulas, and with nothing stored T8 (repeated) has one clear expected result |
+| 3 | decision | I committed T1-T10 before any code existed (commit 596cb7d "sis-06: test cases before implementation") | so the suite tests the contract, not what was built |
+| 4 | edit | the first test command `node --test test/` failed on Node v25.6.1 ("Cannot find module .../code/test"); changed to `node --test test/cases.test.js` in README.md and package.json | Node 25 treats a folder argument as a module path; the README command must work as a stranger types it |
 
 ---
 
@@ -161,16 +168,16 @@ At least eight cases, T1–T8, written **before** either version was built. **Ca
 
 | ID | Category | Input | Expected | Code-based observed | Code verdict | Low-code observed | Low-code verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| T1 | normal | Wednesday, 10:00, 30 | accepted: "Your visit fits: Wednesday 10:00-10:30." | | | | |
-| T2 | boundary | Monday, 17:30, 30 (ends exactly at closing) | accepted: "Your visit fits: Monday 17:30-18:00." | | | | |
-| T3 | boundary | Monday, 08:45, 30 (starts before opening) | rejected, outside_hours: "The clinic is open 09:00-18:00 on Monday; this visit would start at 08:45." | | | | |
-| T4 | boundary | Saturday, 13:45, 30 (one step past Saturday closing) | rejected, outside_hours: "The clinic is open 10:00-14:00 on Saturday; this visit would end at 14:15." | | | | |
-| T5 | invalid | Tuesday, 25:00, 30 | rejected, invalid_input: "Enter the time as HH:MM, for example 09:30." | | | | |
-| T6 | invalid | Tuesday, 10:00, 20 | rejected, invalid_input: "Choose 15, 30, 45 or 60 minutes." | | | | |
-| T7 | normal | Sunday, 11:00, 30 | rejected, closed_day: "The clinic is closed on Sunday." | | | | |
-| T8 | repeated | T1 submitted twice in a row (Wednesday, 10:00, 30) | the same accepted answer both times; nothing is stored, nothing else on the page changes | | | | |
-| T9 | error | Wednesday, 10:00, 30 with the Wednesday row removed from the hours data | error, schedule_unavailable: "Opening hours are not available right now. Please call the clinic." and no accepted or rejected | | | | |
-| T10 | invalid | Tuesday, empty start time, 30 | rejected, invalid_input: "Enter the time as HH:MM, for example 09:30." | | | | |
+| T1 | normal | Wednesday, 10:00, 30 | accepted: "Your visit fits: Wednesday 10:00-10:30." | accepted: "Your visit fits: Wednesday 10:00-10:30." | PASS | | |
+| T2 | boundary | Monday, 17:30, 30 (ends exactly at closing) | accepted: "Your visit fits: Monday 17:30-18:00." | accepted: "Your visit fits: Monday 17:30-18:00." | PASS | | |
+| T3 | boundary | Monday, 08:45, 30 (starts before opening) | rejected, outside_hours: "The clinic is open 09:00-18:00 on Monday; this visit would start at 08:45." | rejected, outside_hours: "The clinic is open 09:00-18:00 on Monday; this visit would start at 08:45." | PASS | | |
+| T4 | boundary | Saturday, 13:45, 30 (one step past Saturday closing) | rejected, outside_hours: "The clinic is open 10:00-14:00 on Saturday; this visit would end at 14:15." | rejected, outside_hours: "The clinic is open 10:00-14:00 on Saturday; this visit would end at 14:15." | PASS | | |
+| T5 | invalid | Tuesday, 25:00, 30 | rejected, invalid_input: "Enter the time as HH:MM, for example 09:30." | rejected, invalid_input: "Enter the time as HH:MM, for example 09:30." | PASS | | |
+| T6 | invalid | Tuesday, 10:00, 20 | rejected, invalid_input: "Choose 15, 30, 45 or 60 minutes." | rejected, invalid_input: "Choose 15, 30, 45 or 60 minutes." | PASS | | |
+| T7 | normal | Sunday, 11:00, 30 | rejected, closed_day: "The clinic is closed on Sunday." | rejected, closed_day: "The clinic is closed on Sunday." | PASS | | |
+| T8 | repeated | T1 submitted twice in a row (Wednesday, 10:00, 30) | the same accepted answer both times; nothing is stored, nothing else on the page changes | both clicks: accepted, "Your visit fits: Wednesday 10:00-10:30."; the panel is replaced, not duplicated; node test: second result deepEqual the first, hours unchanged | PASS | | |
+| T9 | error | Wednesday, 10:00, 30 with the Wednesday row removed from the hours data | error, schedule_unavailable: "Opening hours are not available right now. Please call the clinic." and no accepted or rejected | error, schedule_unavailable: "Opening hours are not available right now. Please call the clinic." (Wednesday row removed from hours.json, then restored) | PASS | | |
+| T10 | invalid | Tuesday, empty start time, 30 | rejected, invalid_input: "Enter the time as HH:MM, for example 09:30." | rejected, invalid_input: "Enter the time as HH:MM, for example 09:30." | PASS | | |
 
 ---
 
