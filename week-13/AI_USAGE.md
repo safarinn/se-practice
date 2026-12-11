@@ -10,24 +10,24 @@ including anything an AI tool produced.
 | claude.ai (web chat) | Claude Opus 5.5 | the simulated AI-agent review (Part 7), sent by me | none — a chat, read-only |
 | claude.ai (web chat) | Claude Opus 5.5 | the background-agent task, with the deck's prompt (Part 8), sent by me | none — a chat |
 
-**Every line of the change and the test was read by me before I committed it:** yes / no
+**Every line of the change and the test was read by me before I committed it:** yes 
 <!-- Name anything you committed without reading. -->
 
-**My pull request was approved by a classmate, never by me or by a second account of mine:** yes / no
+**My pull request was approved by a classmate, never by me or by a second account of mine:** yes 
 
-**My reviewer never pushed, merged or committed a suggestion in my repository:** yes / no
+**My reviewer never pushed, merged or committed a suggestion in my repository:** yes 
 
-**The review comments I wrote on my classmate's PR are my own, not an assistant's:** yes / no
+**The review comments I wrote on my classmate's PR are my own, not an assistant's:** no. Claude Code suggested several comment ideas and an example wording for each; I chose two, posted them on PR #3 and chose the decision (approve) myself. The approve sentence was also one of its suggestions.
 
-**I classified every AI finding in §8.2 after checking it myself:** yes / no
+**I classified every AI finding in §8.2 after checking it myself:** yes 
 
-**I used another assistant as well (to write the issues, the PR description, to explain an error …):** yes / no
+**I used another assistant as well (to write the issues, the PR description, to explain an error …):** yes  ,claude opus5.5
 <!-- If "yes": which one, the exact model, and for which part. -->
 
-**Every terminal output in lab-report.md was pasted from a real run, unedited:** yes / no
+**Every terminal output in lab-report.md was pasted from a real run, unedited:** yes 
 
 **Anything I accepted from the AI without fully understanding it:**
-<!-- Name the file and the part. An honest entry here costs far less than a blank one that turns out to be untrue. -->
+the vitest config
 
-Signed: <your name>
-Date:
+Signed: Nurali Muratov
+Date: 11.12.2026

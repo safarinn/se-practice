@@ -20,7 +20,7 @@ Write GitHub's real issue and pull request numbers (`#4`, not "Issue 1") whereve
 | Test command | `npm test` (runs `vitest run`), from `week-13/app` |
 | My GitHub username | safarinn |
 | My reviewer's GitHub username (reviews my PR) | a-naimankhan |
-| The classmate whose PR I review (GitHub username) | |
+| The classmate whose PR I review (GitHub username) | SultanbekulyYelnur |
 | AI chat for Parts 7–8 (tool) | claude.ai (web chat) |
 | Its exact model (with its version, or `not displayed`) | Claude Opus 5.5 |
 
@@ -234,24 +234,28 @@ Copy each comment as written. **Changed:** what you changed in reply, or `no` an
 | 1 | C2 всё ещё available при 120? (Is C2 still available at 120?) | yes 120 is still available. the rule end-start > 120 strictly graeter so 120 is not too_long. I added a separate test in  availability.test.ts:56-58. it passes 61/61 and C2 is still available both before and after the change. | no: C2 was already correct and already had its own test |
 | 2 | почему end - start, а не durationMinutes (Why end - start and not durationMinutes?) | They are always equal , because validation.ts:52 computes end = start + duration. But validateInput already returns durationMinutes, so computing it again was unnecessary | yes: commit 518b251 "Use the validated duration in the 120-minute message (#20)" uses valid.durationMinutes; the message text is the same, 61/61 pass, C1-C7 unchanged |
 
-**Decision:** approve / request changes / reject
+**Decision:** approve
 
 <!-- The reviewer's justification, as written on the PR. Write below this line -->
+
+a-naimankhan, review state APPROVED on PR #23, 11 Dec 2026 09:11 UTC: "Approved: the reason codes remain unchanged, the new message refers to 120 and 121, and end - start has been replaced as requested."
 
 ### 7.2 The review I gave
 
 | | |
 | --- | --- |
-| The pull request I reviewed (URL) | |
+| The pull request I reviewed (URL) | https://github.com/SultanbekulyYelnur/smart-campus/pull/3 |
 
 | # | My comment | The author's answer | Changed |
 | --- | --- | --- | --- |
-| 1 | | | |
-| 2 | | | |
+| 1 | Is 20:00–22:00 (exactly 120 minutes) still available? I don't see a test for it. | "20:00–22:00 (exactly 120 min): the booking is still accepted." All tests pass locally (npm test). | no: He replied that he added the three tests, but PR #3 has no commit after my review (the last is 2fad083, 3 Dec). The tests were already in src/regression.test.ts with other times: 10:00-10:00 (0 min), 13:00-15:00 (120), 13:00-15:01 (121), 11:00-10:00 (reversed). My "I don't see a test" was wrong: the 120-minute test exists |
+| 2 | Please add separate tests for 20:00–20:00 (should say "greater than 0") and 22:00–20:00 (should keep "start must be before end"). (Posted in the same line comment as #1, on docs/issues/ISSUE-1.md line 1.) | "20:00–20:00 (0 min): rejected with 'Duration must be greater than 0 minutes'. 22:00–20:00 (reversed): still rejected with 'start must be before end', not the new 0-minute message." | no: no new commit; the 0-minute and reversed tests were already there and separate, so the request was already met |
 
-**Decision:** approve / request changes / reject
+**Decision:** approve
 
 <!-- My justification, as I wrote it on the PR. Write below this line -->
+
+safarinn, review state APPROVED on PR #3, 11 Dec 2026 14:06 UTC: "Tests for 0, 120, 121 minutes and the reversed interval are already in regression.test.ts and match the issue."
 
 ---
 
@@ -418,23 +422,36 @@ Choices I made that you may want to change:
 
 | Gate (deck slide 29) | Met | Evidence |
 | --- | --- | --- |
-| Issue is clear and linked to the PR | | |
-| Diff is focused; no secrets or unrelated changes | | |
-| Required tests pass and evidence is visible | | |
-| Reviewer questions are answered | | |
-| Human reviewer approves before merge | | |
+| Issue is clear and linked to the PR | yes | #20 and #21 each state the input, the expected and the actual result (evidence/issues.png); the PR #23 description says "Fixes #20, fixes #21" and every commit names its issue (e3ffcb6 #20, 0541df4 #21, 518b251 #20) |
+| Diff is focused; no secrets or unrelated changes | yes | PR #23 Files changed: 2 files, +13 / -1, only app/src/availability.ts (the too_long message) and app/src/availability.test.ts; no keys, no .env, no node_modules (evidence/fix.diff) |
+| Required tests pass and evidence is visible | yes | npm test 61 passed on the branch (59 baseline + 2 new), the C3 test failed before the fix; C1-C7 7/7 PASS; before.png and after.png in the PR and in evidence/ |
+| Reviewer questions are answered | yes | both of a-naimankhan's comments answered on the PR (§7.1); comment 2 led to commit 518b251 |
+| Human reviewer approves before merge | yes | a-naimankhan, APPROVED, 11 Dec 2026 09:11 UTC, after the last commit 518b251 (evidence/pr-approval.png) |
 
-**Decision:** MERGED / NO MERGE
+**Decision:** MERGED
 
 | | |
 | --- | --- |
-| Merge commit (if merged) | |
-| Blocker and next step (if NO MERGE) | |
+| Merge commit (if merged) | d20530b "Merge pull request #23 from safarinn/fix/duration-feedback", 11 Dec 2026 14:12 UTC, into week-13; #20 and #21 closed by hand with "Fixed in #23" |
+| Blocker and next step (if NO MERGE) | none: all five gates were yes before the merge |
 
 `git log --oneline --graph -n 12` on `week-13`, after the decision:
 
 ```text
-(paste here)
+*   d20530b Merge pull request #23 from safarinn/fix/duration-feedback
+|\  
+| * 518b251 Use the validated duration in the 120-minute message (#20)
+| * 0541df4 Add C3 regression test for 121 minutes (#21)
+| * e3ffcb6 Explain the 120-minute limit for long requests (#20)
+* | 8171e80 week-13: submission facts, PR review screenshot
+* | 46e9370 week-13: review fix 518b251, answers to a-naimankhan, fix.diff updated
+* | 37b8ea8 week-13: AI review classified, agent task spec, AI_USAGE
+* | 22d7c07 week-13: issues #20 #21, C1-C7 before and after, fix.diff
+|/  
+* 4ccedb2 week-13: baseline with README and .gitignore
+* 0294715 week-02: fix analyze_marks indentation in prompts
+* 653ea7b week-02: test results, scoring and conclusion
+* 0a5860f week-02: prompts C and D, outputs captured
 ```
 
 ### 9.4 The evidence trace
@@ -447,7 +464,7 @@ Choices I made that you may want to change:
 | Pull request | #23 https://github.com/safarinn/se-practice/pull/23, fix/duration-feedback into week-13 |
 | Reviewer | a-naimankhan |
 | Test result | npm test 61 passed (59 on the baseline + 2 new); C1-C7 7/7 PASS, reason codes unchanged |
-| Final merge status | |
+| Final merge status | MERGED: PR #23 merged into week-13 as d20530b after a-naimankhan's approval; issues #20 and #21 closed |
 
 ### 9.5 Checks I am keeping as FAIL or ERROR
 
@@ -455,7 +472,7 @@ Use the same IDs as `known_fails` in `submission.yml`. Write `none` if the run i
 
 | Check | Why it stays |
 | --- | --- |
-| | |
+| none | the last run is clean: 21 PASS, 0 FAIL, 0 ERROR |
 
 ---
 
@@ -470,3 +487,5 @@ Use the same IDs as `known_fails` in `submission.yml`. Write `none` if the run i
      it is the student's own input. Issue #5's test now pins both the code and the limit." -->
 
 <!-- Write your reflection below this line -->
+
+My reviewer a-naimankhan asked why the too_long message used end - start and not durationMinutes (comment 2). That made me see that validateInput already returns durationMinutes, so computing it again was unnecessary, and I changed it in commit 518b251 for #20. Without the review, the extra calculation would have stayed in week-13. The AI test reviewer claimed that the C2 test depends on a mocked time (finding 5). I marked it unsupported: there is no mock, now is passed straight into the function. So an AI finding has to be checked, not trusted. When I reviewed SultanbekulyYelnur's PR #3, the author answered that he had added the tests, but there was no new commit: the tests were already there. An answer to a review has to be compared with the code.
