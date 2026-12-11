@@ -82,8 +82,8 @@
     for (var i = 0; i < links.length; i++) {
       var href = links[i].getAttribute("href") || "";
       if (/^(https?:)?\/\//i.test(href) || href.charAt(0) === "#") continue;
-      if (!/\.html?$/i.test(href.split("#")[0])) continue;
-      var base = href.split("#")[0];
+      var base = href.split("#")[0].split("?")[0]; /* drop an old ?lang before rewriting */
+      if (!/\.html?$/i.test(base)) continue;
       var hash = href.indexOf("#") > -1 ? href.slice(href.indexOf("#")) : "";
       links[i].setAttribute("href", base + "?lang=" + lang + hash);
     }

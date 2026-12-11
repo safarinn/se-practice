@@ -41,7 +41,7 @@ window.I18N_KK = {
   works_title: "Жұмыстар",
   works_lead: "Видеожұмыстар мен IT жобалар.",
   vworks_title: "Видеожұмыстар",
-  vworks_sub: "iPhone-да түсірілген шығармашылық коммерциялық видеолар. Сілтемелер кейін толықтырылады.",
+  vworks_sub: "iPhone-да түсірілген шығармашылық коммерциялық видеолар. Әр карточка Instagram-дағы роликті ашады.",
   itworks_title: "IT жобалар",
   skills_title: "Дағдылар",
 
@@ -55,6 +55,7 @@ window.I18N_KK = {
   footer_tg: "Telegram",
   footer_gh: "GitHub",
 
+  v_cover: "Instagram ролигі",
   v_reel1: "Коммерциялық ролик 1",
   v_reel2: "Коммерциялық ролик 2",
   v_reel3: "Коммерциялық ролик 3",

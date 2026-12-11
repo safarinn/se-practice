@@ -60,6 +60,18 @@
   }
   window.__fallbackImage = fallbackImage;
 
+  /* mark the current page in the menu (review finding 2) */
+  function markCurrentPage() {
+    var file = location.pathname.split("/").pop() || "index.html";
+    var page = file.replace(".html", "") === "index" ? "home" : file.replace(".html", "");
+    var links = document.querySelectorAll(".site-nav a[data-nav]");
+    for (var i = 0; i < links.length; i++) {
+      if (links[i].getAttribute("data-nav") === page) links[i].setAttribute("aria-current", "page");
+      else links[i].removeAttribute("aria-current");
+    }
+  }
+  document.addEventListener("DOMContentLoaded", markCurrentPage);
+
   /* cover for a work card: the image, or a text cover when there is none */
   function workCover(w) {
     if (!w.img) {
@@ -67,7 +79,7 @@
       box.className = "img-fallback work-cover";
       box.setAttribute("role", "img");
       box.setAttribute("aria-label", tr(w.alt_key));
-      box.textContent = "\u25B6 Instagram Reel";
+      box.textContent = "\u25B6 " + tr("v_cover");
       return box;
     }
     var img = document.createElement("img");

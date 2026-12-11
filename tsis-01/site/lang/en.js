@@ -41,7 +41,7 @@ window.I18N_EN = {
   works_title: "Works",
   works_lead: "Video works and IT projects.",
   vworks_title: "Video works",
-  vworks_sub: "Creative commercial videos shot on iPhone. Links will be replaced with the final ones.",
+  vworks_sub: "Creative commercial videos shot on iPhone. Each card opens the reel on Instagram.",
   itworks_title: "IT projects",
   skills_title: "Skills",
 
@@ -55,6 +55,7 @@ window.I18N_EN = {
   footer_tg: "Telegram",
   footer_gh: "GitHub",
 
+  v_cover: "Instagram Reel",
   v_reel1: "Commercial reel 1",
   v_reel2: "Commercial reel 2",
   v_reel3: "Commercial reel 3",

@@ -21,7 +21,7 @@ Three languages: Kazakh (kk), Russian (ru), English (en).
 - `<meta charset="UTF-8">` on every page; Kazakh letters (ә ғ қ ң ө ұ ү һ і) must render correctly.
 - No private data anywhere: no phone number, WhatsApp, e-mail, address, date of birth, ID. Only Telegram `https://t.me/nrmrqa` and GitHub `https://github.com/safarinn`.
 - Invent nothing: only facts listed in README/scope. No fake awards, clients, numbers or years.
-- Work cards use titles "Restaurant video", "Clinic video", "Event video", "Concert video" and link `https://t.me/nrmrqa` until real links are provided.
+- Work cards are my four own public Instagram reels (js/works.js), titled "Commercial reel 1-4" in three languages; covers are text blocks (no stock photos).
 - Images must have alt text. Missing images show a neutral block with the alt text (see `img-fallback` in `js/main.js`), never a broken icon.
 - Lazy-load images (`loading="lazy"`) except the portrait.
 
