@@ -1,0 +1,9 @@
+{
+  "Monday":    { "open": "09:00", "close": "18:00" },
+  "Tuesday":   { "open": "09:00", "close": "18:00" },
+  "Wednesday": { "open": "09:00", "close": "18:00" },
+  "Thursday":  { "open": "09:00", "close": "18:00" },
+  "Friday":    { "open": "09:00", "close": "18:00" },
+  "Saturday":  { "open": "10:00", "close": "14:00" },
+  "Sunday":    { "closed": true }
+}

@@ -1,0 +1,7 @@
+["Monday","23:30","60"] -> {"status":"rejected","reason":"outside_hours","message":"The clinic is open 09:00-18:00 on Monday; this visit would end at 24:30."}
+["Monday","09:00","30"] -> {"status":"accepted","reason":"accepted","message":"Your visit fits: Monday 09:00-09:30."}
+["Tuesday","10:00","3e1"] -> {"status":"accepted","reason":"accepted","message":"Your visit fits: Tuesday 10:00-10:30."}
+["Tuesday","10:00","0x1e"] -> {"status":"accepted","reason":"accepted","message":"Your visit fits: Tuesday 10:00-10:30."}
+["Tuesday","10:00","30.0"] -> {"status":"accepted","reason":"accepted","message":"Your visit fits: Tuesday 10:00-10:30."}
+["Tuesday","10:00"," 30 "] -> {"status":"accepted","reason":"accepted","message":"Your visit fits: Tuesday 10:00-10:30."}
+app.js import throws: ReferenceError document is not defined

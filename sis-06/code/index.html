@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo Family Clinic - appointment check</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Demo Family Clinic</h1>
+    <p class="note">Fictional clinic. Check whether a visit fits the opening hours. Nothing is booked or stored.</p>
+    <form id="request" novalidate>
+      <label>Day
+        <select name="day">
+          <option>Monday</option><option>Tuesday</option><option selected>Wednesday</option>
+          <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+        </select>
+      </label>
+      <label>Start (HH:MM)
+        <input name="start" type="text" value="10:00" autocomplete="off">
+      </label>
+      <label>Duration (minutes: 15, 30, 45 or 60)
+        <input name="duration" type="number" value="30">
+      </label>
+      <button type="submit">Check request</button>
+    </form>
+    <section id="result" hidden aria-live="polite">
+      <p class="message" data-field="message"></p>
+      <dl>
+        <dt>status</dt><dd data-field="status"></dd>
+        <dt>reason</dt><dd data-field="reason"></dd>
+      </dl>
+    </section>
+    <p class="note">Opening hours: Monday-Friday 09:00-18:00, Saturday 10:00-14:00, Sunday closed.</p>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
